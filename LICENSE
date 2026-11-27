@@ -1,0 +1,96 @@
+USB AI PERSONAL USE LICENSE
+Version 1.0 — October 2026
+
+Copyright (c) 2026 Fabrizio Casula (FipraAI — USB AI Project)
+
+Scope and effective version
+
+For future distributions that include this License, it applies to the entire
+USB AI codebase and other original project material to the extent Fabrizio
+Casula owns the copyright or otherwise has the right to grant these terms.
+This includes owned material that was previously published under MIT, and is
+not limited to newly developed code. It does not apply to any third-party
+material or to material for which the copyright holder cannot grant these
+terms. A file expressly carrying another license remains under that license.
+
+Every copy, version, and release published before this change remains
+available under its original terms. In particular, the code published through
+commit 4cf59ef7709235092ef3ceba74aab680a3001d4e and historical releases
+were made available under MIT. Their recipients retain all MIT rights,
+including commercial use, redistribution, and sublicensing. This License does
+not revoke, narrow, or condition those rights. The historical MIT text is
+preserved in LICENSE-MIT-LEGACY.
+
+1. Grant of License
+
+Subject to this License, you may use, copy, study, and modify the material
+covered by this License for personal, educational, or non-commercial research
+purposes only.
+
+2. Permitted Use
+
+You may download and use the covered material free of charge for personal,
+educational, or non-commercial research purposes. You may study and modify it
+for those purposes. You may share copies and permitted modifications for those
+purposes if you include this License and retain all copyright and attribution
+notices. This permission does not extend to commercial use.
+
+3. Commercial Use Restrictions
+
+Without prior written authorization from the copyright holder, you may not
+sell, license for commercial use, or commercially distribute the covered
+material or derivatives containing it, or incorporate it into a commercial
+product or paid service. Internal business use, use for a client, and use to
+provide a paid service are commercial use under this License, even when the
+software itself is not sold. These restrictions apply only to distributions
+under this License; they do not restrict previously MIT-licensed copies or
+anyone's existing MIT rights.
+
+4. Commercial Licensing
+
+Commercial use of the covered material requires a separate paid written agreement
+with the copyright holder. Terms, including any fees or royalties, are
+negotiated separately. A request for, or discussion of, commercial terms does
+not grant commercial rights.
+
+5. Copyright and Attribution
+
+Retain this License and all existing copyright and attribution notices in all
+copies and permitted modifications of the covered material. Preserve any
+third-party license notices and the historical MIT notice where applicable.
+
+6. Third-Party Components
+
+This License does not cover third-party components, including bundled tools,
+dependencies, or model weights. Their own licenses and notices continue to
+apply. You are responsible for complying with those terms when using or
+redistributing them.
+
+7. Disclaimer of Warranty and Liability
+
+To the extent permitted by applicable law, the covered material is provided
+"as is", without warranties of any kind, express or implied. To the extent
+permitted by applicable law, the copyright holder is not liable for claims,
+damages, or other liability arising from use of the covered material.
+
+8. Previously Released Versions
+
+This License does not revoke or restrict rights granted under the MIT License
+for previously published copies, versions, or material. Anyone who received
+an MIT-licensed copy may continue to use, modify, redistribute, sublicense,
+and sell that copy under the MIT terms, including for commercial purposes.
+This License governs only the rights granted for future distributions to
+which it is attached; it cannot erase independent rights already granted.
+
+9. Termination
+
+The rights granted by this License terminate upon a material breach of its
+terms, subject to applicable law. Termination does not affect rights that
+others already received under the MIT License for earlier copies or material.
+
+10. Contact
+
+For commercial licensing inquiries, use the official USB AI repository:
+https://github.com/fipra/usb-ai
+
+This is a custom non-commercial license, not an open-source license.
