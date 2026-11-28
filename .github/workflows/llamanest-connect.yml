@@ -31,6 +31,7 @@ jobs:
           $base = 'verify/LlamaNest-Connect-Windows-Beta'
           & "$base/python/python.exe" "$base/colibri/coli" serve --help
           if ($LASTEXITCODE -ne 0) { throw 'Embedded bridge imports failed' }
+          $env:CONNECT_PACKAGED_SERVER = (Resolve-Path "$base/colibri/openai_server.py").Path
           & "$base/python/python.exe" -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Worker tests failed' }
           & "$base/Connect.ps1" -SmokeTest
@@ -75,4 +76,4 @@ jobs:
         run: |
           cd release
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create connect-beta-v1 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect — Mac & Windows Beta' --notes 'Qwen only. Choose an existing model or download the pinned model (about 23 GB) to an internal or external SSD. Connect opens LlamaNest Web automatically; keep the companion open while chatting. Windows 10/11 x64 includes Python; extract the whole ZIP and run Start LlamaNest Connect.cmd. Mac Apple Silicon requires Python 3.10+; open the app. Unsigned/not notarized beta. Packaging, runtime imports and Windows UI construction tested; full real-model inference on Windows is not yet validated. No account or billing enforcement is implemented. Model weights are not included.'
+          gh release create connect-beta-v2 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect Beta 2 — Qwen3.6 35B & Windows speed metrics' --notes 'Restores the Qwen3.6-35B-A3B model name and forwards engine-measured tokens/second on Windows, matching Mac. Reuse your existing model folder; no model download is needed. Choose an existing model or download the pinned model (about 23 GB) to an internal or external SSD. Connect opens LlamaNest Web automatically; keep the companion open while chatting. Windows 10/11 x64 includes Python; extract the whole ZIP and run Start LlamaNest Connect.cmd. Mac Apple Silicon requires Python 3.10+; open the app. Unsigned/not notarized beta. Packaging, runtime imports and Windows UI construction tested; full real-model inference on Windows is not yet validated. No account or billing enforcement is implemented. Model weights are not included.'
