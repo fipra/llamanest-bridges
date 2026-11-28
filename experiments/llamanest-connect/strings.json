@@ -1,0 +1,142 @@
+{
+  "subtitle": [
+    "Your local engine. Your chat on LlamaNest Web.",
+    "Il motore sul PC. La chat su LlamaNest Web.",
+    "Le moteur sur votre PC. Le chat sur LlamaNest Web.",
+    "Die Engine auf dem PC. Der Chat auf LlamaNest Web.",
+    "El motor en tu PC. El chat en LlamaNest Web."
+  ],
+  "choose": [
+    "Use existing Qwen folder",
+    "Usa una cartella Qwen esistente",
+    "Utiliser un dossier Qwen existant",
+    "Vorhandenen Qwen-Ordner verwenden",
+    "Usar una carpeta Qwen existente"
+  ],
+  "download": [
+    "Download Qwen · 23 GB…",
+    "Scarica Qwen · 23 GB…",
+    "Télécharger Qwen · 23 Go…",
+    "Qwen herunterladen · 23 GB…",
+    "Descargar Qwen · 23 GB…"
+  ],
+  "start": [
+    "Start and open LlamaNest",
+    "Avvia e apri LlamaNest",
+    "Démarrer et ouvrir LlamaNest",
+    "Starten und LlamaNest öffnen",
+    "Iniciar y abrir LlamaNest"
+  ],
+  "stop": [
+    "Stop",
+    "Ferma",
+    "Arrêter",
+    "Stoppen",
+    "Detener"
+  ],
+  "open": [
+    "Open LlamaNest Web",
+    "Apri LlamaNest Web",
+    "Ouvrir LlamaNest Web",
+    "LlamaNest Web öffnen",
+    "Abrir LlamaNest Web"
+  ],
+  "idle": [
+    "Choose a model folder to begin.",
+    "Scegli la cartella del modello per iniziare.",
+    "Choisissez le dossier du modèle.",
+    "Wählen Sie den Modellordner.",
+    "Elige la carpeta del modelo."
+  ],
+  "verifying": [
+    "Verifying model integrity…",
+    "Verifica integrità del modello…",
+    "Vérification du modèle…",
+    "Modellintegrität wird geprüft…",
+    "Verificando integridad del modelo…"
+  ],
+  "downloading": [
+    "Downloading Qwen…",
+    "Download di Qwen…",
+    "Téléchargement de Qwen…",
+    "Qwen wird heruntergeladen…",
+    "Descargando Qwen…"
+  ],
+  "verified": [
+    "Model verified",
+    "Modello verificato",
+    "Modèle vérifié",
+    "Modell geprüft",
+    "Modelo verificado"
+  ],
+  "downloaded": [
+    "Qwen is ready. Click Start.",
+    "Qwen è pronto. Premi Avvia.",
+    "Qwen est prêt. Cliquez sur Démarrer.",
+    "Qwen ist bereit. Klicken Sie auf Starten.",
+    "Qwen está listo. Pulsa Iniciar."
+  ],
+  "starting": [
+    "Starting the local bridge…",
+    "Avvio del ponte locale…",
+    "Démarrage du pont local…",
+    "Lokale Bridge wird gestartet…",
+    "Iniciando el puente local…"
+  ],
+  "ready": [
+    "Connected. Chat in your browser.",
+    "Collegato. Usa la chat nel browser.",
+    "Connecté. Utilisez le chat du navigateur.",
+    "Verbunden. Chatten Sie im Browser.",
+    "Conectado. Usa el chat del navegador."
+  ],
+  "error": [
+    "Unable to continue",
+    "Impossibile continuare",
+    "Impossible de continuer",
+    "Fortfahren nicht möglich",
+    "No se puede continuar"
+  ],
+  "stopped": [
+    "Stopped. Downloads can be resumed.",
+    "Fermato. I download possono essere ripresi.",
+    "Arrêté. Les téléchargements peuvent reprendre.",
+    "Gestoppt. Downloads können fortgesetzt werden.",
+    "Detenido. Las descargas pueden reanudarse."
+  ],
+  "note": [
+    "Experimental Windows x64 beta. Python is included. Keep Connect open while chatting. Real-model inference has not yet been validated on Windows.",
+    "Beta sperimentale Windows x64. Python incluso. Lascia Connect aperto mentre chatti. Inferenza con il modello reale ancora da verificare su Windows.",
+    "Bêta expérimentale Windows x64. Python inclus. Gardez Connect ouvert pendant le chat. Inférence avec le modèle réel pas encore validée sur Windows.",
+    "Experimentelle Windows-x64-Beta. Python enthalten. Connect beim Chatten geöffnet lassen. Inferenz mit dem echten Modell unter Windows noch nicht geprüft.",
+    "Beta experimental Windows x64. Python incluido. Mantén Connect abierto durante el chat. Inferencia con el modelo real aún no validada en Windows."
+  ],
+  "destination": [
+    "Choose where to save Qwen (external SSD supported)",
+    "Scegli dove salvare Qwen (anche SSD esterno)",
+    "Choisissez où enregistrer Qwen (SSD externe accepté)",
+    "Speicherort für Qwen wählen (auch externe SSD)",
+    "Elige dónde guardar Qwen (también SSD externo)"
+  ],
+  "confirm": [
+    "Download the verified Qwen model into this folder? About 23 GB of data. Existing downloads will resume.",
+    "Scaricare il modello Qwen verificato in questa cartella? Circa 23 GB di dati. I download già iniziati verranno ripresi.",
+    "Télécharger Qwen vérifié dans ce dossier ? Environ 23 Go. Les téléchargements existants reprendront.",
+    "Geprüftes Qwen-Modell hier herunterladen? Etwa 23 GB. Vorhandene Downloads werden fortgesetzt.",
+    "¿Descargar Qwen verificado en esta carpeta? Unos 23 GB. Se reanudarán las descargas existentes."
+  ],
+  "cancel": [
+    "Cancel",
+    "Annulla",
+    "Annuler",
+    "Abbrechen",
+    "Cancelar"
+  ],
+  "python": [
+    "Python 3.10+ is required for this prototype.",
+    "Questo prototipo richiede Python 3.10+.",
+    "Ce prototype nécessite Python 3.10+.",
+    "Dieser Prototyp benötigt Python 3.10+.",
+    "Este prototipo requiere Python 3.10+."
+  ]
+}
