@@ -147,7 +147,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
                     Spacer(); Text("BETA").font(.caption.bold()).foregroundColor(.orange)
                 }
                 Divider()
-                Text("Qwen · Colibrì").font(.headline)
+                Text("Qwen3.6 35B A3B · Colibrì").font(.headline)
                 HStack {
                     Button(tr("choose")) { connect.select(download: false) }
                     Button(tr("download")) { connect.select(download: true) }
