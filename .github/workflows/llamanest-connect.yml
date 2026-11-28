@@ -36,13 +36,14 @@ jobs:
           & "$base/Connect.ps1" -SmokeTest
           if ($LASTEXITCODE -ne 0) { throw 'Native UI smoke failed' }
           $events = & "$base/python/python.exe" "$base/worker.py" start "$base/missing-model"
-          if ($events -notmatch 'Missing or invalid Qwen') { throw 'Worker lifecycle/validation failed' }
+          Write-Output $events
+          if (($events -join "`n") -notmatch 'Missing or invalid Qwen') { throw 'Worker lifecycle/validation failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: connect-windows
           path: release/LlamaNest-Connect-Windows-x64-Beta.zip
   mac:
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
