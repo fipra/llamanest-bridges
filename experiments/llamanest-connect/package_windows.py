@@ -21,6 +21,15 @@ def extract(source, dest, expected):
                 raise ValueError('Unsafe archive member')
         archive.extractall(dest)
 
+def patch_usage(server):
+    """Forward the engine's measured decode rate, as the Mac bridge does."""
+    text = server.read_text(encoding='utf-8')
+    old = '"total_tokens": prompt + completion}'
+    new = '"total_tokens": prompt + completion,\n                "tokens_per_second": stats.get("tokens_per_second")}'
+    if text.count(old) != 1:
+        raise ValueError('Unexpected upstream usage payload; refusing to publish without speed metrics')
+    server.write_text(text.replace(old, new, 1), encoding='utf-8')
+
 def build(engine_zip, python_zip, output, notices):
     with tempfile.TemporaryDirectory(prefix='llamanest-connect-') as temp:
         temp = Path(temp)
@@ -37,6 +46,7 @@ def build(engine_zip, python_zip, output, notices):
         for name in ['data', 'profiles']:
             if (upstream / name).is_dir():
                 shutil.copytree(upstream / name, engine / name)
+        patch_usage(engine / 'openai_server.py')
         extract(python_zip, stage / 'python', PYTHON_SHA)
         # Explicit imports only; embedded Python ignores ambient PYTHONPATH/site-packages.
         (stage / 'python/python315._pth').write_text('python315.zip\n.\n..\n../colibri\n', encoding='utf-8')
