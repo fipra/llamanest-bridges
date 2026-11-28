@@ -156,7 +156,7 @@ def serve(model):
         os.chmod(logfile, 0o600)
         child = subprocess.Popen([sys.executable, str(ROOT / 'colibri/coli'), 'serve',
                                   '--model', str(model), '--host', '127.0.0.1', '--port', str(PORT),
-                                  '--model-id', 'qwen-colibri', '--cors-origin', 'https://llamanest.vercel.app'],
+                                  '--model-id', 'Qwen3.6-35B-A3B', '--cors-origin', 'https://llamanest.vercel.app'],
                                  env=env, stdout=log, stderr=log, **child_options())
         # Ignore ambient HTTP proxies for the authenticated localhost probe.
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
