@@ -1,0 +1,77 @@
+name: LlamaNest Connect beta
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['experiments/llamanest-connect/**', '.github/workflows/llamanest-connect.yml']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: JustVugg/colibri
+          ref: e479104ae01bdc40ce81e675299b1d230891b321
+          path: colibri-upstream-source
+      - name: Download pinned components
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/JustVugg/colibri/releases/download/v2.2.0/colibri-v2.2.0-windows-x86_64.zip -OutFile engine.zip
+          Invoke-WebRequest https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip -OutFile python.zip
+          python experiments/llamanest-connect/package_windows.py engine.zip python.zip release/LlamaNest-Connect-Windows-x64-Beta.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+          Expand-Archive release/LlamaNest-Connect-Windows-x64-Beta.zip -DestinationPath verify
+      - name: Validate embedded runtime, worker and native UI
+        shell: powershell
+        run: |
+          $base = 'verify/LlamaNest-Connect-Windows-Beta'
+          & "$base/python/python.exe" "$base/colibri/coli" serve --help
+          if ($LASTEXITCODE -ne 0) { throw 'Embedded bridge imports failed' }
+          & "$base/python/python.exe" -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Worker tests failed' }
+          & "$base/Connect.ps1" -SmokeTest
+          if ($LASTEXITCODE -ne 0) { throw 'Native UI smoke failed' }
+          $events = & "$base/python/python.exe" "$base/worker.py" start "$base/missing-model"
+          if ($events -notmatch 'Missing or invalid Qwen') { throw 'Worker lifecycle/validation failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-windows
+          path: release/LlamaNest-Connect-Windows-x64-Beta.zip
+  mac:
+    runs-on: macos-14
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Mac companion from pinned existing bridge
+        run: |
+          curl -fL https://github.com/fipra/llamanest-bridges/releases/download/colibri-web-bridge-mac-v7/LlamaNest-Web-Colibri-Bridge-Mac-arm64.zip -o bridge.zip
+          echo '94fcc4daccb4d4041d5db34572c6e3921a0a75b5eeb27fc79bd3cd7d7de74ac6  bridge.zip' | shasum -a 256 -c -
+          ditto -x -k bridge.zip bridge
+          model_bridge=$(find bridge -name colibri-qwen-model.json -print -quit)
+          python3 experiments/llamanest-connect/package.py "$(dirname "$model_bridge")"
+          python3 -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
+          codesign --verify --strict 'release/LlamaNest Connect Beta.app'
+          ditto -c -k --sequesterRsrc --keepParent 'release/LlamaNest Connect Beta.app' release/LlamaNest-Connect-Mac-arm64-Beta.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-mac
+          path: release/LlamaNest-Connect-Mac-arm64-Beta.zip
+  publish:
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publish beta without replacing existing versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release create connect-beta-v1 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect — Mac & Windows Beta' --notes 'Qwen only. Choose an existing model or download the pinned model (about 23 GB) to an internal or external SSD. Connect opens LlamaNest Web automatically; keep the companion open while chatting. Windows 10/11 x64 includes Python; extract the whole ZIP and run Start LlamaNest Connect.cmd. Mac Apple Silicon requires Python 3.10+; open the app. Unsigned/not notarized beta. Packaging, runtime imports and Windows UI construction tested; full real-model inference on Windows is not yet validated. No account or billing enforcement is implemented. Model weights are not included.'
