@@ -61,7 +61,7 @@ function Button($text, $x, $y, $w) {
 }
 $title = Label 'LlamaNest Connect   BETA' 24 20 650 35
 $title.Font = New-Object Drawing.Font('Segoe UI', 20, [Drawing.FontStyle]::Bold)
-$subtitle = Label (T 'subtitle') 24 65 650 28
+$subtitle = Label 'Qwen3.6 35B A3B · Colibrì' 24 65 650 28
 $choose = Button (T 'choose') 24 108 320
 $download = Button (T 'download') 355 108 320
 $pathLabel = Label $script:folder 24 155 650 46
