@@ -3,6 +3,9 @@ import AppKit
 
 // Five UI languages, matching LlamaNest Web. English is the fallback.
 let translations: [String: [String]] = [
+    "sessionCode": ["Session code", "Codice della sessione", "Code de session", "Sitzungscode", "Código de sesión"],
+    "copyCode": ["Copy code", "Copia codice", "Copier le code", "Code kopieren", "Copiar código"],
+    "sessionHelp": ["Paste in another browser on this computer. Valid until the bridge stops.", "Incollalo in un altro browser su questo computer. Valido finché il ponte resta avviato.", "À coller dans un autre navigateur sur cet ordinateur. Valide tant que le pont reste actif.", "In einem anderen Browser auf diesem Computer einfügen. Gültig, solange die Bridge läuft.", "Pégalo en otro navegador de este equipo. Válido mientras el puente siga activo."],
     "subtitle": ["Your local engine. Your chat on LlamaNest Web.", "Il motore sul Mac. La chat su LlamaNest Web.", "Le moteur sur votre Mac. Le chat sur LlamaNest Web.", "Die Engine auf dem Mac. Der Chat auf LlamaNest Web.", "El motor en tu Mac. El chat en LlamaNest Web."],
     "choose": ["Use existing Qwen folder", "Usa una cartella Qwen esistente", "Utiliser un dossier Qwen existant", "Vorhandenen Qwen-Ordner verwenden", "Usar una carpeta Qwen existente"],
     "download": ["Download Qwen · 23 GB…", "Scarica Qwen · 23 GB…", "Télécharger Qwen · 23 Go…", "Qwen herunterladen · 23 GB…", "Descargar Qwen · 23 GB…"],
@@ -39,7 +42,12 @@ final class Connect: ObservableObject {
     var process: Process?
     var pipe: Pipe?
     var pending = Data()
-    var webURL: URL?
+    @Published var webURL: URL?
+    var sessionCode: String? {
+        guard state == "ready", let fragment = webURL?.fragment, fragment.hasPrefix("colibri-key=") else { return nil }
+        let key = String(fragment.dropFirst("colibri-key=".count))
+        return key.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil ? key : nil
+    }
     var runID = UUID()
 
     func select(download: Bool) {
@@ -162,6 +170,17 @@ final class Delegate: NSObject, NSApplicationDelegate {
                     Button(tr("start")) { connect.run("start") }.keyboardShortcut(.defaultAction).disabled(connect.busy || connect.folder.isEmpty)
                     if connect.busy { Button(tr("stop")) { connect.stop() } }
                     if let url = connect.webURL { Button(tr("open")) { NSWorkspace.shared.open(url) } }
+                }
+                if let code = connect.sessionCode {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(tr("sessionCode")).font(.headline)
+                        Text(code).font(.system(.caption, design: .monospaced)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        Button(tr("copyCode")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(code, forType: .string)
+                        }
+                        Text(tr("sessionHelp")).font(.caption).foregroundColor(.secondary)
+                    }.padding().background(Color.primary.opacity(0.04)).cornerRadius(12)
                 }
                 Text(tr("note")).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             }.padding(26).frame(width: 630).onAppear { delegate.connect = connect; NSApp.activate(ignoringOtherApps: true) }
