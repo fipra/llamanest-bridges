@@ -138,5 +138,19 @@
     "Ce prototype nécessite Python 3.10+.",
     "Dieser Prototyp benötigt Python 3.10+.",
     "Este prototipo requiere Python 3.10+."
+  ],
+  "sessionCode": [
+    "Session code",
+    "Codice della sessione",
+    "Code de session",
+    "Sitzungscode",
+    "Código de sesión"
+  ],
+  "copyCode": [
+    "Copy code",
+    "Copia codice",
+    "Copier le code",
+    "Code kopieren",
+    "Copiar código"
   ]
 }
