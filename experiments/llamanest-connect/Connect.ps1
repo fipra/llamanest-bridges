@@ -46,7 +46,7 @@ if (Test-Path -LiteralPath $settingsFile) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'LlamaNest Connect - Beta'
-$form.ClientSize = New-Object Drawing.Size(700, 445)
+$form.ClientSize = New-Object Drawing.Size(700, 535)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -75,7 +75,14 @@ $stop = Button (T 'stop') 335 318 100
 $open = Button (T 'open') 446 318 228
 $stop.Enabled = $false; $open.Enabled = $false
 $start.Enabled = -not [string]::IsNullOrWhiteSpace($script:folder)
-$note = Label (T 'note') 24 370 650 65
+$sessionLabel = Label (T 'sessionCode') 24 367 650 20
+$codeBox = New-Object Windows.Forms.TextBox
+$codeBox.SetBounds(24,392,500,28); $codeBox.ReadOnly = $true
+$form.Controls.Add($codeBox)
+$copyCode = Button (T 'copyCode') 535 389 139
+$copyCode.Enabled = $false
+$copyCode.Add_Click({ if ($codeBox.Text -match '^[a-f0-9]{64}$') { [Windows.Forms.Clipboard]::SetText($codeBox.Text) } })
+$note = Label (T 'note') 24 440 650 80
 $note.Font = New-Object Drawing.Font('Segoe UI', 9)
 function SetBusy($busy) {
     $choose.Enabled = -not $busy; $download.Enabled = -not $busy
@@ -85,8 +92,9 @@ function SetBusy($busy) {
 function StartWorker($action) {
     try {
         $script:runner = New-Object ConnectRunner
+        $codeBox.Text = ''; $copyCode.Enabled = $false
         $script:state = 'verifying'; $statusLabel.Text = T $script:state
-        $detailLabel.Text = ''; $progress.Value = 0; $open.Enabled = $false; $script:webUrl = $null
+        $detailLabel.Text = ''; $progress.Value = 0; $open.Enabled = $false; $script:webUrl = $null; $codeBox.Text = ''; $copyCode.Enabled = $false
         $script:runner.Start((Join-Path $root 'python/python.exe'), (Join-Path $root 'worker.py'), $action, $script:folder)
         SetBusy $true
     } catch { $statusLabel.Text = T 'error'; $detailLabel.Text = $_.Exception.Message; SetBusy $false }
@@ -114,7 +122,7 @@ function SelectModel($doDownload) {
 $choose.Add_Click({ SelectModel $false })
 $download.Add_Click({ SelectModel $true })
 $start.Add_Click({ StartWorker 'start' })
-$stop.Add_Click({ if ($script:runner) { $script:runner.Stop() }; $script:state = 'stopped'; $statusLabel.Text = T 'stopped'; $open.Enabled = $false })
+$stop.Add_Click({ if ($script:runner) { $script:runner.Stop() }; $codeBox.Text = ''; $copyCode.Enabled = $false; $script:state = 'stopped'; $statusLabel.Text = T 'stopped'; $open.Enabled = $false })
 $open.Add_Click({ if ($script:webUrl) { Start-Process $script:webUrl } })
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 150
@@ -130,12 +138,13 @@ $timer.Add_Tick({
             if ($null -ne $event.progress) { $progress.Value = [Math]::Max(0,[Math]::Min(1000,[int]($event.progress * 1000))) }
             if ($event.state -eq 'ready' -and $event.url -match '^https://llamanest\.vercel\.app/colibri-web/#colibri-key=[a-f0-9]{64}$') {
                 $script:webUrl = $event.url; $open.Enabled = $true
+                $codeBox.Text = ($event.url -split '#colibri-key=')[1]; $copyCode.Enabled = $true
                 Start-Process $script:webUrl
             }
         } catch { $statusLabel.Text = T 'error'; $detailLabel.Text = $_.Exception.Message }
     }
     if ($script:runner.Process -and $script:runner.Process.HasExited) {
-        SetBusy $false; $open.Enabled = $false; $script:webUrl = $null
+        SetBusy $false; $open.Enabled = $false; $script:webUrl = $null; $codeBox.Text = ''; $copyCode.Enabled = $false
         if ($script:state -notin @('downloaded','error','stopped')) { $statusLabel.Text = T 'stopped' }
         $script:runner = $null
     }
