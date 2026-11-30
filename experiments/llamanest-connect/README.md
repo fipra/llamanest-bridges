@@ -11,12 +11,14 @@ checkpoint matching the pinned manifest, or Download and select a destination
 (an external SSD is supported). Downloads go into `LlamaNest-models/qwen36-35b`
 inside that destination. Confirm the roughly 23 GB download before it starts.
 Press Start. The app verifies every SHA-256 and exact size, starts the bridge on
-127.0.0.1:48180, checks its authenticated model endpoint, and opens the website
+127.0.0.1:48180 (or an OS-selected free loopback port if occupied), checks its authenticated model endpoint, and opens the website
 with a one-session key in the URL fragment. The existing site removes the
 fragment and connects automatically. No clipboard/manual key is needed.
 Keep Connect open while chatting; Stop or closing the app terminates its worker
 and engine process group. Interrupted downloads resume on retry. Port conflicts
-are reported without stopping other bridges. Model path selection persists in
+are resolved automatically without stopping other bridges or applications. The selected
+port travels with the session key and is remembered by the website. Manual session
+codes include `:port` when needed. Each instance has its own diagnostic log. Model path selection persists in
 macOS UserDefaults. Files are never deleted on Stop.
 
 ## Prototype limits
@@ -33,7 +35,7 @@ The first verification reads about 23 GB from disk. No model is bundled.
 
 UI has English, Italian, French, German and Spanish strings and uses the macOS
 language. Diagnostic errors from the backend remain English in this beta.
-Bridge diagnostics: ~/Library/Logs/LlamaNest Connect/bridge.log.
+Bridge diagnostics: ~/Library/Logs/LlamaNest Connect/bridge-*.log.
 
 Next distribution work: embedded Python, Developer ID signing/notarization,
 Windows installer and real web-side account/entitlement design. A downloaded
@@ -51,3 +53,6 @@ policy only; managed PCs may disallow scripts. It does not request elevation.
 The package is unsigned and full real-model inference still needs a Windows
 hardware test. The release workflow runs Windows UI construction, worker
 validation and embedded-runtime imports before publishing a beta.
+
+Deploy the updated Colibri web build before distributing the updated companions;
+older web builds assume port 48180. Existing default-port bridges remain compatible.

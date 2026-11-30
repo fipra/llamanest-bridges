@@ -7,9 +7,9 @@ from pathlib import Path
 import secrets
 import shutil
 import signal
-import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -138,11 +138,6 @@ def prepare(dest, manifest, download):
 
 def serve(model):
     global child
-    with socket.socket() as probe:
-        try:
-            probe.bind(('127.0.0.1', PORT))
-        except OSError:
-            raise RuntimeError('Port 48180 is busy. Close the previous Colibri bridge and retry.')
     token = secrets.token_hex(32)
     env = dict(os.environ, COLI_API_KEY=token, COLI_ENGINE=str(ROOT / ('colibri/qwen36.exe' if WINDOWS else 'colibri/qwen36')),
                Q36_MAXT='32000', PYTHONUNBUFFERED='1')
@@ -150,11 +145,12 @@ def serve(model):
         env['COLI_METAL'] = '1'
     logdir = Path(os.environ['LOCALAPPDATA']) / 'LlamaNest Connect/Logs' if WINDOWS else Path.home() / 'Library/Logs/LlamaNest Connect'
     logdir.mkdir(parents=True, exist_ok=True)
-    logfile = logdir / 'bridge.log'
+    logfile = logdir / ('bridge-' + secrets.token_hex(8) + '.log')
     emit('starting')
-    with logfile.open('w') as log:
+    with tempfile.TemporaryDirectory(prefix='llamanest-connect-') as session, logfile.open('w') as log:
+        port_file = Path(session) / 'port'
         os.chmod(logfile, 0o600)
-        child = subprocess.Popen([sys.executable, str(ROOT / 'colibri/coli'), 'serve',
+        child = subprocess.Popen([sys.executable, str(ROOT / 'bridge_bootstrap.py'), str(port_file), str(ROOT / 'colibri/coli'), 'serve',
                                   '--model', str(model), '--host', '127.0.0.1', '--port', str(PORT),
                                   '--model-id', 'Qwen3.6-35B-A3B', '--cors-origin', 'https://llamanest.vercel.app'],
                                  env=env, stdout=log, stderr=log, **child_options())
@@ -165,10 +161,14 @@ def serve(model):
             if child.poll() is not None:
                 raise RuntimeError('Bridge stopped. See ' + str(logfile))
             try:
-                req = urllib.request.Request(f'http://127.0.0.1:{PORT}/v1/models', headers={'Authorization': 'Bearer ' + token})
+                port = int(port_file.read_text(encoding='ascii'))
+                if not 1 <= port <= 65535:
+                    raise ValueError('Invalid bridge port')
+                req = urllib.request.Request(f'http://127.0.0.1:{port}/v1/models', headers={'Authorization': 'Bearer ' + token})
                 with opener.open(req, timeout=2) as response:
                     if json.load(response).get('data'):
-                        emit('ready', url='https://llamanest.vercel.app/colibri-web/#colibri-key=' + token)
+                        emit('ready', port=port, url='https://llamanest.vercel.app/colibri-web/#colibri-key=' + token
+                             + (f'&colibri-port={port}' if port != PORT else ''))
                         child.wait()
                         raise RuntimeError('Bridge stopped. See ' + str(logfile))
             except (OSError, ValueError):

@@ -81,7 +81,7 @@ $codeBox.SetBounds(24,392,500,28); $codeBox.ReadOnly = $true
 $form.Controls.Add($codeBox)
 $copyCode = Button (T 'copyCode') 535 389 139
 $copyCode.Enabled = $false
-$copyCode.Add_Click({ if ($codeBox.Text -match '^[a-f0-9]{64}$') { [Windows.Forms.Clipboard]::SetText($codeBox.Text) } })
+$copyCode.Add_Click({ if ($codeBox.Text -match '^[a-f0-9]{64}(?::[1-9][0-9]{0,4})?$') { [Windows.Forms.Clipboard]::SetText($codeBox.Text) } })
 $note = Label (T 'note') 24 440 650 80
 $note.Font = New-Object Drawing.Font('Segoe UI', 9)
 function SetBusy($busy) {
@@ -136,9 +136,11 @@ $timer.Add_Tick({
             $statusLabel.Text = T $event.state
             $detailLabel.Text = $event.detail
             if ($null -ne $event.progress) { $progress.Value = [Math]::Max(0,[Math]::Min(1000,[int]($event.progress * 1000))) }
-            if ($event.state -eq 'ready' -and $event.url -match '^https://llamanest\.vercel\.app/colibri-web/#colibri-key=[a-f0-9]{64}$') {
+            if ($event.state -eq 'ready' -and $event.url -match '^https://llamanest\.vercel\.app/colibri-web/#colibri-key=([a-f0-9]{64})(?:&colibri-port=([1-9][0-9]{0,4}))?$') {
+                $sessionKey = $Matches[1]; $sessionPort = $Matches[2]
+                if ($sessionPort -and [int]$sessionPort -gt 65535) { continue }
                 $script:webUrl = $event.url; $open.Enabled = $true
-                $codeBox.Text = ($event.url -split '#colibri-key=')[1]; $copyCode.Enabled = $true
+                $codeBox.Text = $sessionKey + $(if ($sessionPort) { ':' + $sessionPort } else { '' }); $copyCode.Enabled = $true
                 Start-Process $script:webUrl
             }
         } catch { $statusLabel.Text = T 'error'; $detailLabel.Text = $_.Exception.Message }

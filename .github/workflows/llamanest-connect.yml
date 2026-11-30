@@ -29,7 +29,7 @@ jobs:
         shell: powershell
         run: |
           $base = 'verify/LlamaNest-Connect-Windows-Beta'
-          & "$base/python/python.exe" "$base/colibri/coli" serve --help
+          & "$base/python/python.exe" "$base/bridge_bootstrap.py" "$env:TEMP/connect-smoke-port" "$base/colibri/coli" serve --help
           if ($LASTEXITCODE -ne 0) { throw 'Embedded bridge imports failed' }
           $env:CONNECT_PACKAGED_SERVER = (Resolve-Path "$base/colibri/openai_server.py").Path
           & "$base/python/python.exe" -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
@@ -76,4 +76,4 @@ jobs:
         run: |
           cd release
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create connect-beta-v3 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect Beta 3 — Copy session code' --notes 'Shows a selectable session code and Copy button on Mac and Windows. Paste it into another browser on the same computer while the bridge stays open. The code is cleared when the bridge stops. Existing Qwen3.6-35B-A3B model folders are reused; no weights need downloading again. Mac Apple Silicon requires Python 3.10+. Windows x64 includes Python. Unsigned/not notarized beta. No changes to LlamaNest Web or Clinical.'
+          gh release create connect-beta-v4 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect Beta 4 — Automatic free ports' --notes 'Connect automatically selects a free loopback port if 48180 is occupied and passes it to LlamaNest Web. Existing applications and bridges remain running. Session codes carry the selected port, reloads retain it, and per-instance PID files and logs prevent collisions. Backward compatible with default-port bridges. Mac Apple Silicon requires Python 3.10+; Windows x64 includes Python. Existing model folders are reused and no weights are included. Native packaging, UI smoke checks and real-socket conflict tests run on Mac and Windows. Real-model inference on Windows remains unvalidated. Unsigned/not notarized beta.'

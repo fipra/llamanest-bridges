@@ -45,8 +45,11 @@ final class Connect: ObservableObject {
     @Published var webURL: URL?
     var sessionCode: String? {
         guard state == "ready", let fragment = webURL?.fragment, fragment.hasPrefix("colibri-key=") else { return nil }
-        let key = String(fragment.dropFirst("colibri-key=".count))
-        return key.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil ? key : nil
+        let fields = URLComponents(string: "?" + fragment)?.queryItems ?? []
+        guard let key = fields.first(where: { $0.name == "colibri-key" })?.value else { return nil }
+        let port = fields.first(where: { $0.name == "colibri-port" })?.value
+        if let port = port, (Int(port) ?? 0) < 1 || (Int(port) ?? 0) > 65535 { return nil }
+        return key.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil ? key + (port.map { ":" + $0 } ?? "") : nil
     }
     var runID = UUID()
 
