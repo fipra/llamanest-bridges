@@ -50,7 +50,20 @@ static bool denied(int family, bool udp, bool loopback) {
     else result = connect(socket_handle, reinterpret_cast<sockaddr*>(&address), length);
 #ifdef _WIN32
     int error = WSAGetLastError();
+    if (!udp && result == SOCKET_ERROR && error == WSAEWOULDBLOCK) {
+        fd_set writable, exceptional;
+        FD_ZERO(&writable); FD_ZERO(&exceptional);
+        FD_SET(socket_handle, &writable); FD_SET(socket_handle, &exceptional);
+        timeval timeout{2, 0};
+        if (select(0, nullptr, &writable, &exceptional, &timeout) > 0) {
+            int size = sizeof(error);
+            if (getsockopt(socket_handle, SOL_SOCKET, SO_ERROR,
+                    reinterpret_cast<char*>(&error), &size) != 0) error = WSAGetLastError();
+        }
+    }
     closesocket(socket_handle);
+    if (!(result == SOCKET_ERROR && error == WSAEACCES))
+        std::cerr << "Network result " << result << " error " << error << '\n';
     return result == SOCKET_ERROR && error == WSAEACCES;
 #else
     int error = errno;
