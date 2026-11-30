@@ -45,7 +45,7 @@ jobs:
           name: connect-package-windows
           path: release/LlamaNest-Connect-Windows-x64-Beta.zip
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
