@@ -13,6 +13,11 @@ def row(pid=10, parent=1, uid=501, command='/opt/colibri/qwen36 8', identity='Mo
 
 
 class EngineControl(unittest.TestCase):
+    def setUp(self):
+        platform = patch.object(e.sys, 'platform', 'darwin')
+        platform.start()
+        self.addCleanup(platform.stop)
+
     def test_mac_spaces_and_start_identity(self):
         result = e.mac_rows(' 10 1 501 Mon Nov 30 12:01:00 2026 24576 /Applications/LlamaNest Beta.app/Contents/Resources/colibri/qwen36 8\n')
         self.assertEqual(result[0]['identity'], 'Mon Nov 30 12:01:00 2026')
