@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import PureWindowsPath, Path
 import signal
 import subprocess
@@ -37,17 +38,19 @@ def inventory():
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$rows=@(Get-CimInstance Win32_Process | ForEach-Object {
+$all=@(Get-CimInstance Win32_Process)
+$parents=@($all | Where-Object {$_.Name -in @('qwen36.exe','inkling.exe')} | ForEach-Object {[int]$_.ParentProcessId})
+$rows=@($all | ForEach-Object {
   $c=$_
-  if ($c.Name -notin @('qwen36.exe','inkling.exe','llama-server.exe','llama-cli.exe','ollama.exe')) {
-    @{pid=[int]$c.ProcessId;parent=[int]$c.ParentProcessId;uid='';identity='';memory_mb=0;command=''}; return
+  if ($c.Name -notin @('qwen36.exe','inkling.exe','llama-server.exe','llama-cli.exe','ollama.exe') -and [int]$c.ProcessId -notin $parents) {
+    @{pid=[int]$c.ProcessId;parent=[int]$c.ParentProcessId;uid='';identity='';memory_mb=0;command='';executable=''}; return
   }
   $owner=Invoke-CimMethod -InputObject $c -MethodName GetOwnerSid
   if ($owner.Sid -ne $sid) { return }
   try {
     $p=Get-Process -Id $c.ProcessId -ErrorAction Stop
     [void]$p.Handle
-    @{pid=$p.Id;parent=[int]$c.ParentProcessId;uid=$sid;identity=[string]$p.StartTime.ToUniversalTime().Ticks;memory_mb=$p.WorkingSet64/1MB;command=$p.Path}
+    @{pid=$p.Id;parent=[int]$c.ParentProcessId;uid=$sid;identity=[string]$p.StartTime.ToUniversalTime().Ticks;memory_mb=$p.WorkingSet64/1MB;command=$c.CommandLine;executable=$p.Path}
   } catch { if (Get-Process -Id $c.ProcessId -ErrorAction SilentlyContinue) { throw } }
 })
 ConvertTo-Json -InputObject $rows -Compress
@@ -80,7 +83,7 @@ def selected(rows, uid, protected):
         protected |= children
     engines = []
     for row in rows:
-        name = engine_name(row.get('executable', '') if sys.platform != 'win32' else row['command'], sys.platform == 'win32')
+        name = engine_name(row.get('executable', ''), sys.platform == 'win32')
         if name and (uid is None or row['uid'] == uid):
             engines.append(dict(row, name=name, current=row['pid'] in protected))
     return engines
@@ -93,6 +96,14 @@ def stop_engine(pid, identity, protected):
     engine = next((row for row in selected(rows, uid, protected) if row['pid'] == pid), None)
     if not engine or engine['identity'] != identity or engine['current']:
         raise ValueError('Engine changed, exited, or belongs to this session. Refresh the list.')
+    # Colibri supervises and restarts its engine. Stop that engine's own
+    # verified broker, when present, so an explicit close actually releases RAM.
+    # Never stop an arbitrary parent or a whole process group.
+    parent = next((row for row in rows if row['pid'] == engine['parent']), None)
+    if parent and parent['pid'] > 1 and parent['uid'] == engine['uid']:
+        executable = parent.get('executable', '').replace('\\', '/').rsplit('/', 1)[-1].lower()
+        if re.fullmatch(r'(?:python(?:3(?:\.\d+)?)?(?:\.exe)?)', executable) and re.search(r'[/\\]colibri[/\\]coli[\"\']?\s+serve(?:\s|$)', parent['command']):
+            pid, identity = parent['pid'], parent['identity']
     if sys.platform == 'win32':
         # Pin the process handle BEFORE checking creation time; Kill uses the
         # same object, so a recycled PID cannot target a different application.

@@ -47,6 +47,17 @@ class EngineControl(unittest.TestCase):
             self.assertTrue(e.stop_engine(10, row()['identity'], [])['requested'])
             kill.assert_called_once_with(10, e.signal.SIGTERM)
 
+    def test_colibri_stops_its_own_broker_to_prevent_restart(self):
+        engine=row(10,parent=20)
+        broker=row(20,command='/usr/bin/python3 /Applications/Connect.app/colibri/coli serve --model /model')
+        with patch.object(e,'inventory',return_value=([engine,broker],501)),patch.object(e.os,'kill') as kill:
+            e.stop_engine(10,engine['identity'],[])
+            kill.assert_called_once_with(20,e.signal.SIGTERM)
+        broker['command']='/usr/bin/python3 unrelated.py'
+        with patch.object(e,'inventory',return_value=([engine,broker],501)),patch.object(e.os,'kill') as kill:
+            e.stop_engine(10,engine['identity'],[])
+            kill.assert_called_once_with(10,e.signal.SIGTERM)
+
     def test_windows_pins_handle_and_checks_creation_before_kill(self):
         item=row(command=r'C:\Colibri\qwen36.exe',identity='1234567890')
         with patch.object(e.sys, 'platform', 'win32'), patch.object(e, 'inventory', return_value=([item], None)), patch.object(e.subprocess, 'CREATE_NO_WINDOW', 0, create=True), patch.object(e.subprocess, 'run') as run:

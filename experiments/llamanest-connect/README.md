@@ -99,5 +99,10 @@ moved. Closing an obsolete engine before starting helps preserve the usual port.
 
 Build the UI with the pinned website source and
 `LLAMANEST_LOCAL_UI=1 LLAMANEST_WEB_OUTPUT=/output/path python3 scripts/build-colibri-web.py`,
-then pass `--ui /output/path` to either package builder. The release workflow
-builds this artifact once and includes it in both native packages.
+then pass `--ui /output/path` to either package builder. The compiled UI is published as a public, versioned release asset. The native
+release workflow verifies its pinned SHA-256 before including the same artifact
+in both packages. It never needs access to the website source repository.
+
+Colibri stop requests also stop the selected engine’s own verified broker when
+present, preventing its watchdog from immediately reloading the model. Other
+parent applications and the current session remain protected.

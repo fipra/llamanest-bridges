@@ -173,6 +173,11 @@ ThreadingHTTPServer((args.host, args.port), Handler).serve_forever()
                         worker.serve(root)
                     self.assertEqual([e['state'] for e in events], ['starting', 'ready'])
                     self.assertIsNotNone(worker.child.poll())
+                    first_port = events[-1]['port']
+                    with self.assertRaises(SystemExit):
+                        worker.serve(root)
+                    self.assertEqual(events[-1]['port'], first_port)
+                    self.assertIsNotNone(worker.child.poll())
                 finally:
                     with contextlib.suppress(SystemExit):
                         worker.stop()

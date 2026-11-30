@@ -9,25 +9,22 @@ permissions:
 jobs:
   ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          repository: fipra/usb-ai
-          ref: 427e3a55059967b52d5b487de82c4eceae4a3c2d
-          path: ui-source
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Build bundled local interface
-        working-directory: ui-source
+      - name: Fetch and verify the compiled public interface
         run: |
-          npm ci --ignore-scripts --prefix web
-          LLAMANEST_LOCAL_UI=1 LLAMANEST_WEB_OUTPUT="$GITHUB_WORKSPACE/local-ui" python3 scripts/build-colibri-web.py
+          curl -fL https://github.com/fipra/llamanest-bridges/releases/download/connect-ui-v1/llamanest-connect-ui.zip -o LlamaNest-Connect-UI.zip
+          python3 experiments/llamanest-connect/unpack_ui.py LlamaNest-Connect-UI.zip local-ui c0dd02833b8783df8f94440c5771f4d57ced0354fbbbf37b224f309f43652f78
       - uses: actions/upload-artifact@v4
         with:
           name: connect-ui
           path: local-ui
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-package-ui
+          path: LlamaNest-Connect-UI.zip
           if-no-files-found: error
   windows:
     needs: ui

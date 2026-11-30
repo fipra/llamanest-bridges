@@ -1,0 +1,4 @@
+/release/
+/local-ui/
+__pycache__/
+.DS_Store

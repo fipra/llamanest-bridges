@@ -42,6 +42,24 @@ class LocalUI(unittest.TestCase):
         ui.copy_ui(self.root,Path(self.temp.name)/'copy')
         self.assertTrue((Path(self.temp.name)/'copy/index.html').is_file())
 
+    def test_download_integrity_and_archive_traversal(self):
+        import hashlib
+        import zipfile
+        spec=importlib.util.spec_from_file_location('unpack_ui', ROOT / 'unpack_ui.py')
+        unpack=importlib.util.module_from_spec(spec);spec.loader.exec_module(unpack)
+        archive=Path(self.temp.name)/'ui.zip'
+        for extra in ('../escape','C:/escape','/escape'):
+            with zipfile.ZipFile(archive,'w') as z:
+                z.writestr('index.html','local');z.writestr('assets/app.js','local');z.writestr(extra,'bad')
+            digest=hashlib.sha256(archive.read_bytes()).hexdigest()
+            with self.assertRaises(ValueError):unpack.unpack(archive,Path(self.temp.name)/'output',digest)
+        with zipfile.ZipFile(archive,'w') as z:
+            z.writestr('index.html','local');z.writestr('assets/app.js','local')
+        with self.assertRaises(ValueError):unpack.unpack(archive,Path(self.temp.name)/'output','0'*64)
+        digest=hashlib.sha256(archive.read_bytes()).hexdigest()
+        unpack.unpack(archive,Path(self.temp.name)/'output',digest)
+        self.assertEqual((Path(self.temp.name)/'output/index.html').read_text(),'local')
+
     def test_real_reload_static_headers_and_api_auth(self):
         class API(BaseHTTPRequestHandler):
             def do_GET(self):
