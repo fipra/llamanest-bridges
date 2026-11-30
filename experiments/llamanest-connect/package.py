@@ -9,10 +9,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
 parser.add_argument('bridge', type=Path)
+parser.add_argument('--output', type=Path, help='Separate output for a review/test candidate')
 args = parser.parse_args()
 bridge = args.bridge
 repo = ROOT.parent.parent
-app = repo / 'release/LlamaNest Connect Beta.app'
+app = args.output or repo / 'release/LlamaNest Connect Beta.app'
 resources = app / 'Contents/Resources'
 macos = app / 'Contents/MacOS'
 for relative, digest in {
@@ -48,7 +49,7 @@ shutil.copy2(repo / 'scripts/colibri-qwen-model.json', resources / 'colibri-qwen
 shutil.copy2(ROOT / 'README.md', resources / 'README.md')
 with (app / 'Contents/Info.plist').open('wb') as stream:
     plistlib.dump(dict(CFBundleName='LlamaNest Connect Beta', CFBundleDisplayName='LlamaNest Connect Beta',
-                      CFBundleExecutable='LlamaNest Connect', CFBundleIdentifier='app.llamanest.connect.beta',
+                      CFBundleExecutable='LlamaNest Connect', CFBundleIdentifier='app.llamanest.connect.beta' + ('.protected-candidate' if args.output else ''),
                       CFBundleVersion='1', CFBundleShortVersionString='0.1.0', CFBundlePackageType='APPL',
                       NSHighResolutionCapable=True, LSMinimumSystemVersion='13.0'), stream)
 subprocess.run(['xcrun', 'swiftc', '-target', 'arm64-apple-macosx13.0', '-module-cache-path', '/private/tmp/llamanest-swift-cache',

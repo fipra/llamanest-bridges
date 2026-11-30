@@ -117,10 +117,10 @@ static int launch(int argc, wchar_t** argv) {
     capabilities.AppContainerSid = container.sid;
     // No internetClient, privateNetworkClientServer or other network capability.
     SIZE_T size = 0;
-    InitializeProcThreadAttributeList(nullptr, 3, 0, &size);
+    InitializeProcThreadAttributeList(nullptr, 2, 0, &size);
     std::vector<unsigned char> storage(size);
     auto attributes = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
-    if (!InitializeProcThreadAttributeList(attributes, 3, 0, &size))
+    if (!InitializeProcThreadAttributeList(attributes, 2, 0, &size))
         check(GetLastError(), "Initialize sandbox attributes");
     struct AttributeCleanup {
         LPPROC_THREAD_ATTRIBUTE_LIST value;
@@ -129,12 +129,6 @@ static int launch(int argc, wchar_t** argv) {
     if (!UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
             &capabilities, sizeof(capabilities), nullptr, nullptr))
         check(GetLastError(), "Set sandbox capabilities");
-    // Some Windows firewall rules permit particular system executables even
-    // inside an AppContainer. Forbid spawning them (or any other child).
-    DWORD child_policy = PROCESS_CREATION_CHILD_PROCESS_RESTRICTED;
-    if (!UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY,
-            &child_policy, sizeof(child_policy), nullptr, nullptr))
-        check(GetLastError(), "Disable engine child process creation");
 
     STARTUPINFOEXW startup{};
     startup.StartupInfo.cb = sizeof(startup);
@@ -160,7 +154,10 @@ static int launch(int argc, wchar_t** argv) {
     if (!job) check(GetLastError(), "Create sandbox job");
     struct JobCleanup { HANDLE value; ~JobCleanup() { CloseHandle(value); } } job_cleanup{job};
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
-    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    // Enforce one engine process and no breakaway. Unlike a loader mitigation,
+    // this also works for console engines running in an AppContainer.
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+    limits.BasicLimitInformation.ActiveProcessLimit = 1;
     if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits)))
         check(GetLastError(), "Set sandbox lifetime");
 

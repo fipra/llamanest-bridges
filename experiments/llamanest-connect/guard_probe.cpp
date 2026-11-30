@@ -156,7 +156,9 @@ int main(int argc, char** argv) {
         CloseHandle(child.hThread); CloseHandle(child.hProcess);
         return 18;
     }
-    if (GetLastError() != ERROR_CHILD_PROCESS_BLOCKED) return 17;
+    DWORD child_error = GetLastError();
+    if (child_error != ERROR_CHILD_PROCESS_BLOCKED && child_error != ERROR_NOT_ENOUGH_QUOTA
+            && child_error != ERROR_ACCESS_DENIED) return 17;
 #else
     char executable[32768]; uint32_t size = sizeof(executable);
     if (_NSGetExecutablePath(executable, &size)) return 16;
