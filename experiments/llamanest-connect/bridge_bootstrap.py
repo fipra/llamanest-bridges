@@ -38,4 +38,7 @@ if __name__ == '__main__':
     sys.argv.pop(0)
     sys.path.insert(0, str(Path(sys.argv[0]).resolve().parent))
     install_binding(port_file)
+    import os
+    from bridge_policy import install
+    install(os.environ.get('COLI_ENGINE', str(Path(__file__).parent / 'colibri/engine-guard')))
     runpy.run_path(sys.argv[0], run_name='__main__')

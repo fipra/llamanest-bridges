@@ -43,6 +43,7 @@ for source in bridge.iterdir():
         shutil.copy2(source, resources / source.name)
 shutil.copy2(ROOT / 'worker.py', resources / 'worker.py')
 shutil.copy2(ROOT / 'bridge_bootstrap.py', resources / 'bridge_bootstrap.py')
+shutil.copy2(ROOT / 'bridge_policy.py', resources / 'bridge_policy.py')
 shutil.copy2(repo / 'scripts/colibri-qwen-model.json', resources / 'colibri-qwen-model.json')
 shutil.copy2(ROOT / 'README.md', resources / 'README.md')
 with (app / 'Contents/Info.plist').open('wb') as stream:

@@ -56,3 +56,38 @@ validation and embedded-runtime imports before publishing a beta.
 
 Deploy the updated Colibri web build before distributing the updated companions;
 older web builds assume port 48180. Existing default-port bridges remain compatible.
+
+## Engine isolation candidate (not yet distributed)
+
+The security branch routes inference through a native `engine-guard` launcher.
+On macOS the engine and descendants run under the system's NoInternet sandbox
+profile. On Windows they run in an AppContainer with no network capabilities,
+receiving only their input/output pipes and read access to the model and runtime
+files. Windows requires a filesystem supporting the necessary file permissions;
+protection failures stop inference rather than launching an unprotected engine.
+The Windows container and its temporary read permissions are normally removed
+on exit; abrupt termination may leave an obsolete container SID/read entry.
+This mechanism does not request administrative privileges or change global
+firewall settings. macOS uses a deprecated sandbox API and must be verified on
+each supported OS release; unavailable isolation is a fatal startup error.
+
+The HTTP broker remains outside the engine sandbox so the browser can reach
+its authenticated loopback listener. An additional Python policy refuses
+outbound connections, external name resolution, shell execution and arbitrary
+subprocesses in the broker. This policy is defence in depth, not a replacement
+for the OS sandbox. The inference environment does not inherit cloud access
+keys, proxy settings or dynamic-loader injection settings. Downloading weights
+is a separate action that needs Internet and never receives chat contents.
+
+Scope: this protects the native inference path, not all browser features or all
+other launchers in the repository. Chat history is stored in browser IndexedDB;
+ordinary Colibri messages go to the local bridge, not to Vercel. Loading the
+hosted UI still contacts Vercel. Online speech services can receive spoken/read
+content; enabled web search and explicit sharing have their own data flows.
+Generated code exported and run by the user is outside this isolation.
+No claim of complete offline operation applies to those online features.
+
+Before distribution, native tests must pass on both target platforms, including
+IPv4/IPv6 TCP/UDP attempts, descendants, model reads and input/output pipes.
+The tests use synthetic data and live local receivers. They do not substitute
+for a complete real-model inference test or a browser traffic review.

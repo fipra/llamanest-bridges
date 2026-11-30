@@ -121,6 +121,7 @@ class PortBinding(unittest.TestCase):
             (root / 'colibri').mkdir()
             (root / ('colibri/engine-guard.exe' if worker.WINDOWS else 'colibri/engine-guard')).touch()
             (root / 'bridge_bootstrap.py').write_bytes((ROOT / 'bridge_bootstrap.py').read_bytes())
+            (root / 'bridge_policy.py').write_bytes((ROOT / 'bridge_policy.py').read_bytes())
             (root / 'colibri/coli').write_text('''
 import argparse, json, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

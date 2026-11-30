@@ -21,6 +21,13 @@
 #endif
 
 static bool denied(int family, bool udp, bool loopback) {
+    int port = 53;
+    if (loopback) {
+        const char* setting = std::getenv(family == AF_INET
+            ? (udp ? "GUARD_UDP4" : "GUARD_TCP4") : (udp ? "GUARD_UDP6" : "GUARD_TCP6"));
+        if (!setting) return false;
+        port = std::atoi(setting);
+    }
     auto socket_handle = socket(family, udp ? SOCK_DGRAM : SOCK_STREAM, 0);
 #ifdef _WIN32
     if (socket_handle == INVALID_SOCKET) return WSAGetLastError() == WSAEACCES;
@@ -35,13 +42,13 @@ static bool denied(int family, bool udp, bool loopback) {
     if (family == AF_INET) {
         auto target = reinterpret_cast<sockaddr_in*>(&address);
         target->sin_family = AF_INET;
-        target->sin_port = htons(53);
+        target->sin_port = htons(port);
         inet_pton(AF_INET, loopback ? "127.0.0.1" : "203.0.113.1", &target->sin_addr);
         length = sizeof(*target);
     } else {
         auto target = reinterpret_cast<sockaddr_in6*>(&address);
         target->sin6_family = AF_INET6;
-        target->sin6_port = htons(53);
+        target->sin6_port = htons(port);
         inet_pton(AF_INET6, loopback ? "::1" : "2001:db8::1", &target->sin6_addr);
         length = sizeof(*target);
     }
@@ -62,9 +69,14 @@ static bool denied(int family, bool udp, bool loopback) {
         }
     }
     closesocket(socket_handle);
-    if (!(result == SOCKET_ERROR && error == WSAEACCES))
+    // AppContainer loopback denial can silently drop a flow instead of returning
+    // WSAEACCES. The parent test supplies live receivers and independently
+    // verifies that no TCP connection or UDP payload was delivered to them.
+    bool loopback_drop = loopback && ((!udp && result == SOCKET_ERROR && error == WSAEWOULDBLOCK)
+                                     || (udp && result >= 0));
+    if (!(result == SOCKET_ERROR && error == WSAEACCES) && !loopback_drop)
         std::cerr << "Network result " << result << " error " << error << '\n';
-    return result == SOCKET_ERROR && error == WSAEACCES;
+    return (result == SOCKET_ERROR && error == WSAEACCES) || loopback_drop;
 #else
     int error = errno;
     close(socket_handle);
