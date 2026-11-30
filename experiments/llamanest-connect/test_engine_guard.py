@@ -13,13 +13,13 @@ import unittest
 class NativeGuard(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('CONNECT_NATIVE_GUARD') and os.environ.get('CONNECT_GUARD_PROBE'),
                          'Requires compiled native launcher and synthetic engine')
-    def test_os_denies_tcp_udp_ipv4_ipv6_and_child_network_but_keeps_model_and_pipes(self):
+    def test_engine_and_descendants_cannot_deliver_packets_but_keep_model_reads_and_pipes(self):
         suffix = '.exe' if sys.platform == 'win32' else ''
         with tempfile.TemporaryDirectory(prefix='connect-guard-') as temp, contextlib.ExitStack() as stack:
             listeners = {}
             for name, family, kind, host in [('TCP4',socket.AF_INET,socket.SOCK_STREAM,'127.0.0.1'),
                     ('TCP6',socket.AF_INET6,socket.SOCK_STREAM,'::1'),
-                    ('UDP4',socket.AF_INET,socket.SOCK_DGRAM,'127.0.0.1'),
+                    ('UDP4',socket.AF_INET,socket.SOCK_DGRAM,'0.0.0.0'),
                     ('UDP6',socket.AF_INET6,socket.SOCK_DGRAM,'::1')]:
                 listener = stack.enter_context(socket.socket(family, kind))
                 listener.bind((host, 0))
@@ -46,6 +46,16 @@ class NativeGuard(unittest.TestCase):
             self.assertEqual(control.returncode, 11, 'Control runner already blocks network; cannot attribute the result to our guard: ' + control.stderr)
             env = dict(os.environ, SNAP=str(model_dir), COLI_API_KEY='synthetic-key-must-not-reach-engine',
                        **{'GUARD_' + name:str(listener.getsockname()[1]) for name, listener in listeners.items()})
+            if sys.platform == 'win32':
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
+                    # UDP connect selects a route without transmitting a packet.
+                    route.connect(('203.0.113.1', 53))
+                    env['GUARD_LAN4'] = route.getsockname()[0]
+                    self.assertFalse(env['GUARD_LAN4'].startswith('127.'))
+                    route.sendto(b'positive-control', (env['GUARD_LAN4'], listeners['UDP4'].getsockname()[1]))
+                    listeners['UDP4'].settimeout(2)
+                    self.assertEqual(listeners['UDP4'].recvfrom(1024)[0], b'positive-control')
+                    listeners['UDP4'].setblocking(False)
             result = subprocess.run([str(guard)], input='synthetic private prompt\n', env=env,
                 capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)

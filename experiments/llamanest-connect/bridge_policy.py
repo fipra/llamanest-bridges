@@ -4,6 +4,7 @@ Python audit hooks constrain this broker's code paths. They are not an OS
 sandbox and do not replace engine_guard's kernel-enforced restrictions.
 """
 from pathlib import Path
+import subprocess
 import sys
 
 
@@ -16,8 +17,14 @@ def install(engine):
         return host in ('127.0.0.1', '::1', 'localhost')
 
     def command(executable, arguments):
+        # Windows audits the final command-line string, sometimes with a null
+        # executable. Accept only the exact quoted guard path plus one integer.
+        if isinstance(arguments, str):
+            prefix = subprocess.list2cmdline([engine]) + ' '
+            return (sys.platform == 'win32' and executable in (None, engine)
+                    and arguments.startswith(prefix) and arguments[len(prefix):].isdigit())
         args = list(arguments) if isinstance(arguments, (tuple, list)) else []
-        if str(Path(executable).resolve()) == engine and len(args) == 2:
+        if executable and str(Path(executable).resolve()) == engine and len(args) == 2:
             return isinstance(args[1], str) and args[1].isdigit()
         return args in (["/usr/bin/memory_pressure"],
                         ["/usr/bin/open", "-a", "Activity Monitor"],

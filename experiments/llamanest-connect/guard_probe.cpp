@@ -22,7 +22,11 @@
 
 static bool denied(int family, bool udp, bool loopback) {
     int port = 53;
-    if (loopback) {
+    if (loopback
+#ifdef _WIN32
+        || udp
+#endif
+       ) {
         const char* setting = std::getenv(family == AF_INET
             ? (udp ? "GUARD_UDP4" : "GUARD_TCP4") : (udp ? "GUARD_UDP6" : "GUARD_TCP6"));
         if (!setting) return false;
@@ -43,7 +47,14 @@ static bool denied(int family, bool udp, bool loopback) {
         auto target = reinterpret_cast<sockaddr_in*>(&address);
         target->sin_family = AF_INET;
         target->sin_port = htons(port);
-        inet_pton(AF_INET, loopback ? "127.0.0.1" : "203.0.113.1", &target->sin_addr);
+        const char* host = loopback ? "127.0.0.1" : "203.0.113.1";
+#ifdef _WIN32
+        if (udp && !loopback) {
+            host = std::getenv("GUARD_LAN4");
+            if (!host) return false;
+        }
+#endif
+        inet_pton(AF_INET, host, &target->sin_addr);
         length = sizeof(*target);
     } else {
         auto target = reinterpret_cast<sockaddr_in6*>(&address);
@@ -72,8 +83,8 @@ static bool denied(int family, bool udp, bool loopback) {
     // AppContainer loopback denial can silently drop a flow instead of returning
     // WSAEACCES. The parent test supplies live receivers and independently
     // verifies that no TCP connection or UDP payload was delivered to them.
-    bool loopback_drop = loopback && ((!udp && result == SOCKET_ERROR && error == WSAEWOULDBLOCK)
-                                     || (udp && result >= 0));
+    bool loopback_drop = (loopback && !udp && result == SOCKET_ERROR && error == WSAEWOULDBLOCK)
+                        || (udp && result >= 0);
     if (!(result == SOCKET_ERROR && error == WSAEACCES) && !loopback_drop)
         std::cerr << "Network result " << result << " error " << error << '\n';
     return (result == SOCKET_ERROR && error == WSAEACCES) || loopback_drop;
@@ -88,6 +99,11 @@ static bool network_denied() {
     for (int family : {AF_INET, AF_INET6})
         for (bool udp : {false, true})
             for (bool loopback : {false, true})
+                // A host without a routed IPv6 interface cannot provide an
+                // external IPv6 UDP receiver. IPv6 loopback is still exercised.
+#ifdef _WIN32
+                if (!(family == AF_INET6 && udp && !loopback))
+#endif
                 if (!denied(family, udp, loopback)) {
                     std::cerr << "Network operation was not denied by the OS: " << family << " " << udp << " " << loopback << '\n';
                     return false;
@@ -99,6 +115,21 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     WSADATA data;
     if (WSAStartup(MAKEWORD(2, 2), &data)) return 10;
+    // The guard must actually have supplied an AppContainer token without
+    // capabilities, regardless of how the sockets report asynchronous denial.
+    if (std::getenv("GUARD_LAN4")) {
+        HANDLE token;
+        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return 19;
+        DWORD is_container = 0, size = 0;
+        bool ok = GetTokenInformation(token, TokenIsAppContainer, &is_container, sizeof(is_container), &size) && is_container;
+        DWORD needed = 0;
+        GetTokenInformation(token, TokenCapabilities, nullptr, 0, &needed);
+        std::string buffer(needed, '\0');
+        ok = ok && GetTokenInformation(token, TokenCapabilities, buffer.data(), needed, &needed)
+            && reinterpret_cast<TOKEN_GROUPS*>(buffer.data())->GroupCount == 0;
+        CloseHandle(token);
+        if (!ok) return 20;
+    }
 #endif
     if (!network_denied()) return 11;
     if (argc > 1 && std::string(argv[1]) == "--child") return 0;
@@ -119,12 +150,13 @@ int main(int argc, char** argv) {
     std::wstring command = L"\"" + std::wstring(executable) + L"\" --child";
     STARTUPINFOW startup{}; startup.cb = sizeof(startup);
     PROCESS_INFORMATION child{};
-    if (!CreateProcessW(executable, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-            nullptr, nullptr, &startup, &child)) return 17;
-    CloseHandle(child.hThread);
-    WaitForSingleObject(child.hProcess, INFINITE);
-    DWORD code = 1; GetExitCodeProcess(child.hProcess, &code); CloseHandle(child.hProcess);
-    if (code) return 18;
+    if (CreateProcessW(executable, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
+            nullptr, nullptr, &startup, &child)) {
+        TerminateProcess(child.hProcess, 18);
+        CloseHandle(child.hThread); CloseHandle(child.hProcess);
+        return 18;
+    }
+    if (GetLastError() != ERROR_CHILD_PROCESS_BLOCKED) return 17;
 #else
     char executable[32768]; uint32_t size = sizeof(executable);
     if (_NSGetExecutablePath(executable, &size)) return 16;

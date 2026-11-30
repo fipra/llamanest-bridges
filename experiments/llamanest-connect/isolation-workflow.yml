@@ -21,7 +21,7 @@ jobs:
           $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
           cmd /c "`"$vcvars`" && cl /nologo /std:c++17 /EHsc /O2 /MT /DUNICODE /D_UNICODE experiments\llamanest-connect\engine_guard.cpp /Fe:engine-guard.exe /link userenv.lib advapi32.lib ole32.lib"
           if ($LASTEXITCODE -ne 0) { throw 'Native guard compilation failed' }
-          cmd /c "`"$vcvars`" && cl /nologo /std:c++17 /EHsc /O2 /MT experiments\llamanest-connect\guard_probe.cpp /Fe:guard-probe.exe /link ws2_32.lib"
+          cmd /c "`"$vcvars`" && cl /nologo /std:c++17 /EHsc /O2 /MT experiments\llamanest-connect\guard_probe.cpp /Fe:guard-probe.exe /link ws2_32.lib advapi32.lib"
           if ($LASTEXITCODE -ne 0) { throw 'Synthetic engine compilation failed' }
       - name: Verify kernel network denial and inherited isolation
         shell: powershell

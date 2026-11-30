@@ -63,7 +63,9 @@ The security branch routes inference through a native `engine-guard` launcher.
 On macOS the engine and descendants run under the system's NoInternet sandbox
 profile. On Windows they run in an AppContainer with no network capabilities,
 receiving only their input/output pipes and read access to the model and runtime
-files. Windows requires a filesystem supporting the necessary file permissions;
+files. Windows also blocks creation of child processes to prevent escaping
+through system executables with special firewall permissions. Windows requires
+a filesystem supporting the necessary file permissions;
 protection failures stop inference rather than launching an unprotected engine.
 The Windows container and its temporary read permissions are normally removed
 on exit; abrupt termination may leave an obsolete container SID/read entry.
@@ -88,6 +90,9 @@ Generated code exported and run by the user is outside this isolation.
 No claim of complete offline operation applies to those online features.
 
 Before distribution, native tests must pass on both target platforms, including
-IPv4/IPv6 TCP/UDP attempts, descendants, model reads and input/output pipes.
+IPv4/IPv6 TCP/UDP attempts, inherited Mac restrictions, blocked Windows children,
+model reads and input/output pipes. Windows UDP tests observe delivery at live
+loopback and host-interface IPv4 receivers; they do not treat a successful
+`sendto` return as proof that a datagram escaped or was blocked.
 The tests use synthetic data and live local receivers. They do not substitute
 for a complete real-model inference test or a browser traffic review.
