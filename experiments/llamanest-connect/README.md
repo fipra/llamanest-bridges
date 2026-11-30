@@ -56,3 +56,26 @@ validation and embedded-runtime imports before publishing a beta.
 
 Deploy the updated Colibri web build before distributing the updated companions;
 older web builds assume port 48180. Existing default-port bridges remain compatible.
+
+## Local engine control
+
+Both connection packages include **Local engines**, available before startup and
+while chatting. Starting Connect checks for recognized local engines (Colibri
+Qwen/Inkling, llama.cpp and Ollama). If any are found, a panel lists their PID,
+executable/command path and resident memory estimate. Choose individual engines
+to close, cancel startup, or explicitly continue. No engine is closed automatically.
+A failed inventory shows an error and lets the user decide whether to continue.
+
+The current worker and its descendants are protected. Stop requests recheck the
+process owner, executable and creation identity before acting; no broad process
+group or system-wide memory cleanup is used. On Mac a stop requests SIGTERM; an
+engine that ignores it remains visible after refresh. Windows stops the selected
+engine using a pinned process handle. Only the current user's recognized engines
+are eligible. Python model servers such as MLX are not yet included.
+
+Resident memory excludes compressed/swapped pages and GPU allocations; it is not
+a measure of the full model footprint. Stopping another engine can interrupt its
+current response. The source and both package builders include the helper; the
+Windows `-SmokeTest` also constructs the panel and queries the real inventory.
+Mac native UI has been checked locally; Windows UI and real-model validation
+remain required on a Windows machine before distribution.

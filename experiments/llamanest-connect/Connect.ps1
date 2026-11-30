@@ -46,7 +46,7 @@ if (Test-Path -LiteralPath $settingsFile) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'LlamaNest Connect - Beta'
-$form.ClientSize = New-Object Drawing.Size(700, 535)
+$form.ClientSize = New-Object Drawing.Size(700, 585)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -82,13 +82,86 @@ $form.Controls.Add($codeBox)
 $copyCode = Button (T 'copyCode') 535 389 139
 $copyCode.Enabled = $false
 $copyCode.Add_Click({ if ($codeBox.Text -match '^[a-f0-9]{64}(?::[1-9][0-9]{0,4})?$') { [Windows.Forms.Clipboard]::SetText($codeBox.Text) } })
-$note = Label (T 'note') 24 440 650 80
+$enginesButton = Button (T 'engines') 24 440 650
+$note = Label (T 'note') 24 490 650 80
 $note.Font = New-Object Drawing.Font('Segoe UI', 9)
 function SetBusy($busy) {
     $choose.Enabled = -not $busy; $download.Enabled = -not $busy
     $start.Enabled = (-not $busy) -and (-not [string]::IsNullOrWhiteSpace($script:folder))
     $stop.Enabled = $busy
 }
+
+function InvokeEngineControl([string[]]$arguments) {
+    $protected = @()
+    if ($script:runner -and $script:runner.Process -and !$script:runner.Process.HasExited) {
+        $protected = @('--protect', [string]$script:runner.Process.Id)
+    }
+    $python = Join-Path $root 'python/python.exe'
+    $helper = Join-Path $root 'engine_control.py'
+    $output = & $python $helper @arguments @protected
+    $reply = ($output -join "`n") | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw $reply.error }
+    return $reply
+}
+function ShowEngines([bool]$preflight) {
+    $dialog = New-Object Windows.Forms.Form
+    $dialog.Text = T 'engines'; $dialog.ClientSize = New-Object Drawing.Size(740,460)
+    $dialog.StartPosition = 'CenterParent'; $dialog.MinimizeBox=$false; $dialog.MaximizeBox=$false
+    $help = New-Object Windows.Forms.Label; $help.Text=(T 'engineHelp')+"`n"+(T 'engineMemory')
+    $help.SetBounds(16,12,708,65); $dialog.Controls.Add($help)
+    $list = New-Object Windows.Forms.ListView
+    $list.View='Details'; $list.FullRowSelect=$true; $list.MultiSelect=$false
+    $list.SetBounds(16,82,708,250)
+    [void]$list.Columns.Add((T 'engines')+' / PID',220); [void]$list.Columns.Add('MB',70); [void]$list.Columns.Add((T 'enginePath'),400)
+    $dialog.Controls.Add($list)
+    $status = New-Object Windows.Forms.Label; $status.SetBounds(16,340,708,50); $dialog.Controls.Add($status)
+    $refresh = New-Object Windows.Forms.Button; $refresh.Text=T 'engineRefresh'; $refresh.SetBounds(16,405,120,38); $dialog.Controls.Add($refresh)
+    $close = New-Object Windows.Forms.Button; $close.Text=T 'engineClose'; $close.SetBounds(145,405,170,38); $dialog.Controls.Add($close)
+    $cancel = New-Object Windows.Forms.Button; $cancel.Text=T 'cancel'; $cancel.SetBounds(325,405,130,38); $cancel.DialogResult='Cancel'; $dialog.Controls.Add($cancel)
+    $proceed = New-Object Windows.Forms.Button; $proceed.Text=T $(if ($preflight) {'engineContinue'} else {'engineDone'})
+    $proceed.SetBounds(465,405,259,38); $proceed.DialogResult='OK'; $dialog.Controls.Add($proceed)
+    $dialog.CancelButton=$cancel
+    $load = {
+        $list.Items.Clear(); $status.Text=T 'engineChecking'; $close.Enabled=$false
+        $dialog.Refresh()
+        try {
+            $reply = InvokeEngineControl @('list')
+            foreach ($row in $reply.engines) {
+                $label=$row.name+' / '+$row.pid
+                if ($row.current) { $label+=' · '+(T 'engineCurrent') }
+                $item=New-Object Windows.Forms.ListViewItem($label)
+                [void]$item.SubItems.Add([string][int]$row.memory_mb); [void]$item.SubItems.Add($row.command)
+                $item.Tag=$row; [void]$list.Items.Add($item)
+            }
+            $status.Text=if ($list.Items.Count -eq 0) { T 'engineEmpty' } else { '' }
+        } catch { $status.Text=(T 'engineError')+"`n"+$_.Exception.Message }
+    }
+    $list.Add_SelectedIndexChanged({ $close.Enabled=($list.SelectedItems.Count -eq 1 -and !$list.SelectedItems[0].Tag.current) })
+    $refresh.Add_Click($load)
+    $close.Add_Click({
+        if ($list.SelectedItems.Count -ne 1) { return }
+        $row=$list.SelectedItems[0].Tag
+        if ($row.current) { return }
+        if ([Windows.Forms.MessageBox]::Show($dialog,(T 'engineConfirm')+"`n`n"+$row.name+' / '+$row.pid+"`n"+$row.command,(T 'engines'),'OKCancel','Warning') -ne 'OK') { return }
+        try {
+            $close.Enabled=$false
+            [void](InvokeEngineControl @('stop','--pid',[string]$row.pid,'--identity',[string]$row.identity))
+            & $load
+        } catch { $status.Text=$_.Exception.Message }
+    })
+    & $load
+    # A failed inventory remains visible and never silently means 'no engines'.
+    if ($preflight -and $list.Items.Count -eq 0 -and $status.Text -eq (T 'engineEmpty')) { $dialog.Dispose(); return $true }
+    if ($SmokeTest) {
+        if ($list.Columns.Count -ne 3 -or $proceed.Text.Length -lt 3) { throw 'Invalid engine controls' }
+        if ($status.Text.StartsWith((T 'engineError'))) { throw $status.Text }
+        $dialog.Dispose(); return $true
+    }
+    $result=$dialog.ShowDialog($form)
+    $dialog.Dispose()
+    return ($result -eq [Windows.Forms.DialogResult]::OK)
+}
+
 function StartWorker($action) {
     try {
         $script:runner = New-Object ConnectRunner
@@ -121,7 +194,8 @@ function SelectModel($doDownload) {
 }
 $choose.Add_Click({ SelectModel $false })
 $download.Add_Click({ SelectModel $true })
-$start.Add_Click({ StartWorker 'start' })
+$start.Add_Click({ if (ShowEngines $true) { StartWorker 'start' } })
+$enginesButton.Add_Click({ [void](ShowEngines $false) })
 $stop.Add_Click({ if ($script:runner) { $script:runner.Stop() }; $codeBox.Text = ''; $copyCode.Enabled = $false; $script:state = 'stopped'; $statusLabel.Text = T 'stopped'; $open.Enabled = $false })
 $open.Add_Click({ if ($script:webUrl) { Start-Process $script:webUrl } })
 $timer = New-Object Windows.Forms.Timer
@@ -155,7 +229,8 @@ $form.Add_FormClosing({ if ($script:runner) { $script:runner.Stop() }; $timer.St
 if ($SmokeTest) {
     if (!(Test-Path -LiteralPath (Join-Path $root 'python/python.exe'))) { throw 'Embedded Python missing' }
     if ($choose.Text.Length -lt 4 -or $form.Controls.Count -lt 10) { throw 'Invalid UI' }
-    Write-Output 'Connect Windows UI smoke test passed'
+    [void](ShowEngines $false)
+    Write-Output 'Connect Windows UI and engine inventory smoke test passed'
     $form.Dispose(); exit 0
 }
 $timer.Start()

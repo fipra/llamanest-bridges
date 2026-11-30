@@ -152,5 +152,117 @@
     "Copier le code",
     "Code kopieren",
     "Copiar código"
+  ],
+  "engines": [
+    "Local engines",
+    "Motori locali",
+    "Moteurs locaux",
+    "Lokale Engines",
+    "Motores locales"
+  ],
+  "engineHelp": [
+    "Other engines can slow LlamaNest down. Close only those you no longer need.",
+    "Altri motori possono rallentare LlamaNest. Chiudi solo quelli che non ti servono.",
+    "D’autres moteurs peuvent ralentir LlamaNest. Fermez ceux dont vous n’avez plus besoin.",
+    "Andere Engines können LlamaNest verlangsamen. Schließen Sie nur nicht benötigte Engines.",
+    "Otros motores pueden ralentizar LlamaNest. Cierra solo los que ya no necesites."
+  ],
+  "engineCurrent": [
+    "Current session · protected",
+    "Sessione corrente · protetto",
+    "Session actuelle · protégé",
+    "Aktuelle Sitzung · geschützt",
+    "Sesión actual · protegido"
+  ],
+  "engineClose": [
+    "Close engine",
+    "Chiudi motore",
+    "Fermer le moteur",
+    "Engine schließen",
+    "Cerrar motor"
+  ],
+  "engineConfirm": [
+    "Close this engine? A response in another application may be interrupted.",
+    "Chiudere questo motore? Una risposta in un’altra applicazione potrebbe interrompersi.",
+    "Fermer ce moteur ? Une réponse dans une autre application peut être interrompue.",
+    "Diese Engine schließen? Eine Antwort in einer anderen Anwendung kann unterbrochen werden.",
+    "¿Cerrar este motor? Puede interrumpirse una respuesta en otra aplicación."
+  ],
+  "engineEmpty": [
+    "No other recognized engines found.",
+    "Nessun altro motore riconosciuto aperto.",
+    "Aucun autre moteur reconnu trouvé.",
+    "Keine weiteren erkannten Engines gefunden.",
+    "No se encontraron otros motores reconocidos."
+  ],
+  "engineRefresh": [
+    "Refresh",
+    "Aggiorna",
+    "Actualiser",
+    "Aktualisieren",
+    "Actualizar"
+  ],
+  "engineContinue": [
+    "Continue startup",
+    "Continua avvio",
+    "Continuer le démarrage",
+    "Start fortsetzen",
+    "Continuar inicio"
+  ],
+  "engineDone": [
+    "Done",
+    "Fine",
+    "Terminé",
+    "Fertig",
+    "Listo"
+  ],
+  "engineChecking": [
+    "Checking local engines…",
+    "Controllo dei motori locali…",
+    "Vérification des moteurs locaux…",
+    "Lokale Engines werden geprüft…",
+    "Comprobando motores locales…"
+  ],
+  "engineError": [
+    "Unable to check engines. Refresh or continue at your choice.",
+    "Impossibile controllare i motori. Aggiorna oppure scegli se continuare.",
+    "Impossible de vérifier les moteurs. Actualisez ou choisissez de continuer.",
+    "Engines konnten nicht geprüft werden. Aktualisieren oder nach Wahl fortfahren.",
+    "No se pudieron comprobar los motores. Actualiza o decide si continuar."
+  ],
+  "engineMemory": [
+    "Resident RAM (estimate; excludes compressed and GPU memory). Only engines owned by your user are listed.",
+    "RAM residente (stima; esclude memoria compressa e GPU). Sono elencati solo i motori del tuo utente.",
+    "RAM résidente (estimation ; hors mémoire compressée et GPU). Seuls vos moteurs sont affichés.",
+    "Residente RAM (Schätzung; ohne komprimierten und GPU-Speicher). Nur Engines Ihres Benutzers werden angezeigt.",
+    "RAM residente (estimación; excluye memoria comprimida y GPU). Solo se muestran motores de tu usuario."
+  ],
+  "engineStopping": [
+    "Stop requested; refreshing…",
+    "Chiusura richiesta; aggiornamento…",
+    "Arrêt demandé ; actualisation…",
+    "Stopp angefordert; wird aktualisiert…",
+    "Cierre solicitado; actualizando…"
+  ],
+  "enginePath": [
+    "Path",
+    "Percorso",
+    "Chemin",
+    "Pfad",
+    "Ruta"
+  ],
+  "engineStopped": [
+    "Engine closed.",
+    "Motore chiuso.",
+    "Moteur fermé.",
+    "Engine geschlossen.",
+    "Motor cerrado."
+  ],
+  "engineStillOpen": [
+    "The engine is still open. Refresh to check again.",
+    "Il motore è ancora aperto. Aggiorna per ricontrollare.",
+    "Le moteur est encore ouvert. Actualisez pour vérifier.",
+    "Die Engine läuft noch. Zum Prüfen aktualisieren.",
+    "El motor sigue abierto. Actualiza para comprobarlo."
   ]
 }

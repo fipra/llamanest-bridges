@@ -50,7 +50,7 @@ def build(engine_zip, python_zip, output, notices):
         extract(python_zip, stage / 'python', PYTHON_SHA)
         # Explicit imports only; embedded Python ignores ambient PYTHONPATH/site-packages.
         (stage / 'python/python315._pth').write_text('python315.zip\n.\n..\n../colibri\n', encoding='utf-8')
-        for name in ['Connect.ps1', 'Start LlamaNest Connect.cmd', 'strings.json', 'worker.py', 'bridge_bootstrap.py', 'README.md']:
+        for name in ['Connect.ps1', 'Start LlamaNest Connect.cmd', 'strings.json', 'worker.py', 'engine_control.py', 'bridge_bootstrap.py', 'README.md']:
             shutil.copy2(ROOT / name, stage / name)
         # Windows PowerShell 5.1 needs a BOM for UTF-8 non-ASCII script strings.
         ps = stage / 'Connect.ps1'

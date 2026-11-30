@@ -27,13 +27,193 @@ let translations: [String: [String]] = [
     "cancel": ["Cancel", "Annulla", "Annuler", "Abbrechen", "Cancelar"],
     "python": ["Python 3.10+ is required for this prototype.", "Questo prototipo richiede Python 3.10+.", "Ce prototype nécessite Python 3.10+.", "Dieser Prototyp benötigt Python 3.10+.", "Este prototipo requiere Python 3.10+."],
 ]
+let engineTranslations: [String: [String]] = [
+    "engines": [
+        "Local engines",
+        "Motori locali",
+        "Moteurs locaux",
+        "Lokale Engines",
+        "Motores locales"
+    ],
+    "engineHelp": [
+        "Other engines can slow LlamaNest down. Close only those you no longer need.",
+        "Altri motori possono rallentare LlamaNest. Chiudi solo quelli che non ti servono.",
+        "D’autres moteurs peuvent ralentir LlamaNest. Fermez ceux dont vous n’avez plus besoin.",
+        "Andere Engines können LlamaNest verlangsamen. Schließen Sie nur nicht benötigte Engines.",
+        "Otros motores pueden ralentizar LlamaNest. Cierra solo los que ya no necesites."
+    ],
+    "engineCurrent": [
+        "Current session · protected",
+        "Sessione corrente · protetto",
+        "Session actuelle · protégé",
+        "Aktuelle Sitzung · geschützt",
+        "Sesión actual · protegido"
+    ],
+    "engineClose": [
+        "Close engine",
+        "Chiudi motore",
+        "Fermer le moteur",
+        "Engine schließen",
+        "Cerrar motor"
+    ],
+    "engineConfirm": [
+        "Close this engine? A response in another application may be interrupted.",
+        "Chiudere questo motore? Una risposta in un’altra applicazione potrebbe interrompersi.",
+        "Fermer ce moteur ? Une réponse dans une autre application peut être interrompue.",
+        "Diese Engine schließen? Eine Antwort in einer anderen Anwendung kann unterbrochen werden.",
+        "¿Cerrar este motor? Puede interrumpirse una respuesta en otra aplicación."
+    ],
+    "engineEmpty": [
+        "No other recognized engines found.",
+        "Nessun altro motore riconosciuto aperto.",
+        "Aucun autre moteur reconnu trouvé.",
+        "Keine weiteren erkannten Engines gefunden.",
+        "No se encontraron otros motores reconocidos."
+    ],
+    "engineRefresh": [
+        "Refresh",
+        "Aggiorna",
+        "Actualiser",
+        "Aktualisieren",
+        "Actualizar"
+    ],
+    "engineContinue": [
+        "Continue startup",
+        "Continua avvio",
+        "Continuer le démarrage",
+        "Start fortsetzen",
+        "Continuar inicio"
+    ],
+    "engineDone": [
+        "Done",
+        "Fine",
+        "Terminé",
+        "Fertig",
+        "Listo"
+    ],
+    "engineChecking": [
+        "Checking local engines…",
+        "Controllo dei motori locali…",
+        "Vérification des moteurs locaux…",
+        "Lokale Engines werden geprüft…",
+        "Comprobando motores locales…"
+    ],
+    "engineError": [
+        "Unable to check engines. Refresh or continue at your choice.",
+        "Impossibile controllare i motori. Aggiorna oppure scegli se continuare.",
+        "Impossible de vérifier les moteurs. Actualisez ou choisissez de continuer.",
+        "Engines konnten nicht geprüft werden. Aktualisieren oder nach Wahl fortfahren.",
+        "No se pudieron comprobar los motores. Actualiza o decide si continuar."
+    ],
+    "engineMemory": [
+        "Resident RAM (estimate; excludes compressed and GPU memory). Only engines owned by your user are listed.",
+        "RAM residente (stima; esclude memoria compressa e GPU). Sono elencati solo i motori del tuo utente.",
+        "RAM résidente (estimation ; hors mémoire compressée et GPU). Seuls vos moteurs sont affichés.",
+        "Residente RAM (Schätzung; ohne komprimierten und GPU-Speicher). Nur Engines Ihres Benutzers werden angezeigt.",
+        "RAM residente (estimación; excluye memoria comprimida y GPU). Solo se muestran motores de tu usuario."
+    ],
+    "engineStopping": [
+        "Stop requested; refreshing…",
+        "Chiusura richiesta; aggiornamento…",
+        "Arrêt demandé ; actualisation…",
+        "Stopp angefordert; wird aktualisiert…",
+        "Cierre solicitado; actualizando…"
+    ],
+    "enginePath": [
+        "Path",
+        "Percorso",
+        "Chemin",
+        "Pfad",
+        "Ruta"
+    ],
+    "engineStopped": [
+        "Engine closed.",
+        "Motore chiuso.",
+        "Moteur fermé.",
+        "Engine geschlossen.",
+        "Motor cerrado."
+    ],
+    "engineStillOpen": [
+        "The engine is still open. Refresh to check again.",
+        "Il motore è ancora aperto. Aggiorna per ricontrollare.",
+        "Le moteur est encore ouvert. Actualisez pour vérifier.",
+        "Die Engine läuft noch. Zum Prüfen aktualisieren.",
+        "El motor sigue abierto. Actualiza para comprobarlo."
+    ]
+]
 func tr(_ key: String) -> String {
     let language = Locale.preferredLanguages.first?.prefix(2) ?? "en"
     let index = ["en", "it", "fr", "de", "es"].firstIndex(of: String(language)) ?? 0
-    return translations[key]?[index] ?? key
+    return translations[key]?[index] ?? engineTranslations[key]?[index] ?? key
 }
 
+struct EngineRow: Decodable, Identifiable {
+    let pid: Int
+    let identity: String
+    let name: String
+    let command: String
+    let memory_mb: Double
+    let current: Bool
+    var id: Int { pid }
+}
+struct EngineReply: Decodable { let engines: [EngineRow]?; let error: String? }
+
 final class Connect: ObservableObject {
+    @Published var engines: [EngineRow] = []
+    @Published var enginesOpen = false
+    @Published var enginesChecking = false
+    @Published var enginesMessage = ""
+    @Published var pendingStart = false
+    func engineCommand(_ arguments: [String], completion: @escaping (EngineReply?, Bool) -> Void) {
+        guard let executable = python() else { completion(nil, false); return }
+        let owner = process?.isRunning == true ? process?.processIdentifier : nil
+        enginesChecking = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let p = Process(), output = Pipe()
+            p.executableURL = URL(fileURLWithPath: executable)
+            p.arguments = [Bundle.main.resourcePath! + "/engine_control.py"] + arguments + (owner.map { ["--protect", String($0)] } ?? [])
+            p.standardOutput = output; p.standardError = FileHandle.nullDevice
+            var reply: EngineReply?; var ok = false
+            do {
+                try p.run()
+                let data = output.fileHandleForReading.readDataToEndOfFile()
+                p.waitUntilExit()
+                reply = try? JSONDecoder().decode(EngineReply.self, from: data)
+                ok = p.terminationStatus == 0
+            } catch {}
+            DispatchQueue.main.async { self.enginesChecking = false; completion(reply, ok) }
+        }
+    }
+    func inspectEngines(start: Bool = false) {
+        pendingStart = start; enginesMessage = ""
+        engineCommand(["list"]) { reply, ok in
+            self.engines = reply?.engines ?? []
+            if !ok { self.enginesMessage = tr("engineError") }
+            if start && ok && self.engines.isEmpty { self.run("start") }
+            else { self.enginesOpen = true }
+        }
+    }
+    func closeEngine(_ row: EngineRow) {
+        guard !row.current else { return }
+        let alert = NSAlert()
+        alert.messageText = tr("engineConfirm")
+        alert.informativeText = row.name + " · PID " + String(row.pid) + "\n" + row.command
+        alert.addButton(withTitle: tr("engineClose")); alert.addButton(withTitle: tr("cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        engineCommand(["stop", "--pid", String(row.pid), "--identity", row.identity]) { reply, ok in
+            self.enginesMessage = ok ? tr("engineStopping") : (reply?.error ?? tr("engineError"))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                self.engineCommand(["list"]) { reply, ok in
+                    if ok {
+                        self.engines = reply?.engines ?? []
+                        self.enginesMessage = tr(self.engines.contains(where: { $0.pid == row.pid }) ? "engineStillOpen" : "engineStopped")
+                    }
+                    else { self.enginesMessage = tr("engineError") }
+                }
+            }
+        }
+    }
+
     @Published var folder = UserDefaults.standard.string(forKey: "modelFolder") ?? ""
     @Published var state = "idle"
     @Published var detail = ""
@@ -170,10 +350,11 @@ final class Delegate: NSObject, NSApplicationDelegate {
                     if !connect.detail.isEmpty { Text(connect.detail).font(.caption).textSelection(.enabled).lineLimit(5) }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding().background(Color.primary.opacity(0.04)).cornerRadius(12)
                 HStack {
-                    Button(tr("start")) { connect.run("start") }.keyboardShortcut(.defaultAction).disabled(connect.busy || connect.folder.isEmpty)
+                    Button(tr("start")) { connect.inspectEngines(start: true) }.keyboardShortcut(.defaultAction).disabled(connect.busy || connect.enginesChecking || connect.folder.isEmpty)
                     if connect.busy { Button(tr("stop")) { connect.stop() } }
                     if let url = connect.webURL { Button(tr("open")) { NSWorkspace.shared.open(url) } }
                 }
+                Button(tr("engines")) { connect.inspectEngines() }.disabled(connect.enginesChecking)
                 if let code = connect.sessionCode {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(tr("sessionCode")).font(.headline)
@@ -187,6 +368,45 @@ final class Delegate: NSObject, NSApplicationDelegate {
                 }
                 Text(tr("note")).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             }.padding(26).frame(width: 630).onAppear { delegate.connect = connect; NSApp.activate(ignoringOtherApps: true) }
+            .sheet(isPresented: $connect.enginesOpen) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(tr("engines")).font(.title2.bold())
+                    Text(tr("engineHelp"))
+                    Text(tr("engineMemory")).font(.caption).foregroundColor(.secondary)
+                    if connect.enginesChecking { ProgressView(tr("engineChecking")) }
+                    if !connect.enginesMessage.isEmpty { Text(connect.enginesMessage).font(.caption).textSelection(.enabled) }
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            if connect.engines.isEmpty && !connect.enginesChecking && connect.enginesMessage.isEmpty { Text(tr("engineEmpty")) }
+                            ForEach(connect.engines) { row in
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text("\(row.name) · PID \(row.pid) · \(Int(row.memory_mb)) MB").bold()
+                                    Text(row.command).font(.caption).textSelection(.enabled)
+                                    if row.current { Text(tr("engineCurrent")).foregroundColor(.secondary) }
+                                    else { Button(tr("engineClose")) { connect.closeEngine(row) }.disabled(connect.enginesChecking) }
+                                }
+                                Divider()
+                            }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }.frame(minHeight: 150, maxHeight: 350)
+                    HStack {
+                        Button(tr("engineRefresh")) {
+                            connect.engineCommand(["list"]) { reply, ok in
+                                connect.engines = reply?.engines ?? []
+                                connect.enginesMessage = ok ? "" : tr("engineError")
+                            }
+                        }.disabled(connect.enginesChecking)
+                        Spacer()
+                        Button(tr("cancel")) { connect.pendingStart = false; connect.enginesOpen = false }.disabled(connect.enginesChecking)
+                        Button(tr(connect.pendingStart ? "engineContinue" : "engineDone")) {
+                            let start = connect.pendingStart
+                            connect.pendingStart = false; connect.enginesOpen = false
+                            if start { connect.run("start") }
+                        }.disabled(connect.enginesChecking)
+                    }
+                }.padding(24).frame(width: 650)
+            }
         }.windowStyle(.hiddenTitleBar)
+
     }
 }
