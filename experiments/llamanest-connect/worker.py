@@ -140,7 +140,7 @@ def serve(model):
     global child
     token = secrets.token_hex(32)
     env = dict(os.environ, COLI_API_KEY=token, COLI_ENGINE=str(ROOT / ('colibri/qwen36.exe' if WINDOWS else 'colibri/qwen36')),
-               Q36_MAXT='32000', PYTHONUNBUFFERED='1')
+               Q36_MAXT='32000', PYTHONUNBUFFERED='1', PYTHONDONTWRITEBYTECODE='1')
     if not WINDOWS:
         env['COLI_METAL'] = '1'
     logdir = Path(os.environ['LOCALAPPDATA']) / 'LlamaNest Connect/Logs' if WINDOWS else Path.home() / 'Library/Logs/LlamaNest Connect'

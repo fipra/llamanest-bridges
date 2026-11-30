@@ -13,6 +13,8 @@ import urllib.request
 import urllib.error
 from unittest.mock import patch
 
+# Importing packaged modules must not modify the sealed Mac app.
+sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import context_control as control

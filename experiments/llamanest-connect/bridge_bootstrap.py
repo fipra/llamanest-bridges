@@ -7,6 +7,9 @@ import socketserver
 import sys
 import tempfile
 
+# The connector app is signed: imports must leave its resource seal intact.
+sys.dont_write_bytecode = True
+
 
 def install_binding(port_file):
     original = socketserver.TCPServer.server_bind

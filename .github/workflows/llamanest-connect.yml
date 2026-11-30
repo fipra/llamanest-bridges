@@ -56,7 +56,7 @@ jobs:
           ditto -x -k bridge.zip bridge
           model_bridge=$(find bridge -name colibri-qwen-model.json -print -quit)
           python3 experiments/llamanest-connect/package.py "$(dirname "$model_bridge")"
-          python3 -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
           xcrun swiftc experiments/llamanest-connect/LocalSession.swift experiments/llamanest-connect/test_session.swift -o /tmp/connect-session-test
           /tmp/connect-session-test
           test ! -d 'release/LlamaNest Connect Beta.app/Contents/Resources/ui'
