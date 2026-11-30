@@ -1,10 +1,10 @@
 {
   "subtitle": [
-    "Your local engine. Your chat on LlamaNest Web.",
-    "Il motore sul PC. La chat su LlamaNest Web.",
-    "Le moteur sur votre PC. Le chat sur LlamaNest Web.",
-    "Die Engine auf dem PC. Der Chat auf LlamaNest Web.",
-    "El motor en tu PC. El chat en LlamaNest Web."
+    "Your AI. On this computer. With or without Internet.",
+    "La tua AI. Su questo computer. Con o senza Internet.",
+    "Votre IA. Sur cet ordinateur. Avec ou sans Internet.",
+    "Ihre KI. Auf diesem Computer. Mit oder ohne Internet.",
+    "Tu IA. En este equipo. Con o sin Internet."
   ],
   "choose": [
     "Use existing Qwen folder",
@@ -21,11 +21,11 @@
     "Descargar Qwen · 23 GB…"
   ],
   "start": [
-    "Start and open LlamaNest",
-    "Avvia e apri LlamaNest",
-    "Démarrer et ouvrir LlamaNest",
-    "Starten und LlamaNest öffnen",
-    "Iniciar y abrir LlamaNest"
+    "Start and open local chat",
+    "Avvia e apri la chat locale",
+    "Démarrer et ouvrir le chat local",
+    "Starten und lokalen Chat öffnen",
+    "Iniciar y abrir chat local"
   ],
   "stop": [
     "Stop",
@@ -35,11 +35,11 @@
     "Detener"
   ],
   "open": [
-    "Open LlamaNest Web",
-    "Apri LlamaNest Web",
-    "Ouvrir LlamaNest Web",
-    "LlamaNest Web öffnen",
-    "Abrir LlamaNest Web"
+    "Open local chat",
+    "Apri chat locale",
+    "Ouvrir le chat local",
+    "Lokalen Chat öffnen",
+    "Abrir chat local"
   ],
   "idle": [
     "Choose a model folder to begin.",
@@ -84,11 +84,11 @@
     "Iniciando el puente local…"
   ],
   "ready": [
-    "Connected. Chat in your browser.",
-    "Collegato. Usa la chat nel browser.",
-    "Connecté. Utilisez le chat du navigateur.",
-    "Verbunden. Chatten Sie im Browser.",
-    "Conectado. Usa el chat del navegador."
+    "Connected locally. Chat and page reload work without Internet.",
+    "Collegato in locale. Chat e ricarica della pagina funzionano senza Internet.",
+    "Connecté localement. Chat et rechargement fonctionnent sans Internet.",
+    "Lokal verbunden. Chat und Neuladen funktionieren ohne Internet.",
+    "Conectado localmente. El chat y la recarga funcionan sin Internet."
   ],
   "error": [
     "Unable to continue",
@@ -105,11 +105,11 @@
     "Detenido. Las descargas pueden reanudarse."
   ],
   "note": [
-    "Experimental Windows x64 beta. Python is included. Keep Connect open while chatting. Real-model inference has not yet been validated on Windows.",
-    "Beta sperimentale Windows x64. Python incluso. Lascia Connect aperto mentre chatti. Inferenza con il modello reale ancora da verificare su Windows.",
-    "Bêta expérimentale Windows x64. Python inclus. Gardez Connect ouvert pendant le chat. Inférence avec le modèle réel pas encore validée sur Windows.",
-    "Experimentelle Windows-x64-Beta. Python enthalten. Connect beim Chatten geöffnet lassen. Inferenz mit dem echten Modell unter Windows noch nicht geprüft.",
-    "Beta experimental Windows x64. Python incluido. Mantén Connect abierto durante el chat. Inferencia con el modelo real aún no validada en Windows."
+    "Keep Connect open while chatting. Download the model once; chat then works offline. Downloads and online features need Internet. The local chat uses separate browser storage from the website.",
+    "Lascia Connect aperto mentre chatti. Scarica il modello una volta; poi la chat funziona offline. Download e funzioni online richiedono Internet. La chat locale ha un archivio nel browser separato dal sito.",
+    "Gardez Connect ouvert pendant le chat. Téléchargez le modèle une fois ; le chat fonctionne ensuite hors ligne. Les téléchargements et fonctions en ligne nécessitent Internet. Le chat local utilise un stockage distinct du site.",
+    "Connect beim Chatten geöffnet lassen. Modell einmal herunterladen, danach funktioniert der Chat offline. Downloads und Onlinefunktionen benötigen Internet. Der lokale Chat speichert getrennt von der Website.",
+    "Mantén Connect abierto durante el chat. Descarga el modelo una vez; después el chat funciona sin conexión. Descargas y funciones online requieren Internet. El chat local usa almacenamiento distinto del sitio."
   ],
   "destination": [
     "Choose where to save Qwen (external SSD supported)",

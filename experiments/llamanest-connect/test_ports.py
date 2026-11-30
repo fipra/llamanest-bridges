@@ -76,6 +76,19 @@ class PortBinding(unittest.TestCase):
                 finally:
                     socketserver.TCPServer.server_bind = original
 
+    def test_saved_ui_port_is_reused(self):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, LLAMANEST_UI_PORT='50321'):
+            original = socketserver.TCPServer.server_bind
+            try:
+                with patch.object(socketserver.TCPServer, 'server_bind') as bind:
+                    bootstrap.install_binding(Path(temp) / 'port')
+                    server = type('Server', (), {'server_address':('127.0.0.1',48180)})()
+                    socketserver.TCPServer.server_bind(server)
+                    self.assertEqual(server.server_address, ('127.0.0.1',50321))
+                    self.assertEqual((Path(temp) / 'port').read_text(), '50321')
+            finally:
+                socketserver.TCPServer.server_bind = original
+
     def test_actual_bind_falls_back_and_keeps_existing_listener(self):
         with tempfile.TemporaryDirectory() as temp, socket.socket() as occupied:
             try:
@@ -119,6 +132,9 @@ class PortBinding(unittest.TestCase):
                 pass
             root = Path(temp)
             (root / 'colibri').mkdir()
+            (root / 'ui').mkdir()
+            (root / 'ui/index.html').write_text('<title>Local fixture</title>')
+            (root / 'local_ui.py').write_bytes((ROOT / 'local_ui.py').read_bytes())
             (root / 'bridge_bootstrap.py').write_bytes((ROOT / 'bridge_bootstrap.py').read_bytes())
             (root / 'colibri/coli').write_text('''
 import argparse, json, os
@@ -139,8 +155,11 @@ ThreadingHTTPServer((args.host, args.port), Handler).serve_forever()
                 if state == 'ready':
                     port = fields['port']
                     self.assertNotEqual(port, 48180)
+                    self.assertTrue(fields['url'].startswith(f'http://127.0.0.1:{port}/colibri-web/'))
                     self.assertIn('&colibri-port=' + str(port), fields['url'])
                     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                    with opener.open(f'http://127.0.0.1:{port}/colibri-web/', timeout=2) as page:
+                        self.assertIn(b'Local fixture', page.read())
                     with self.assertRaises(urllib.error.HTTPError) as error:
                         opener.open(f'http://127.0.0.1:{port}/v1/models', timeout=2)
                     self.assertEqual(error.exception.code, 401)

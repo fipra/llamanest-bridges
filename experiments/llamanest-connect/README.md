@@ -1,7 +1,7 @@
 # LlamaNest Connect — local Mac prototype
 
-Native Apple Silicon companion for **Qwen / Colibrì only**. All chat stays at
-https://llamanest.vercel.app/colibri-web/. No DeepSeek engine is bundled.
+Native Apple Silicon companion for **Qwen / Colibrì only**. The companion includes the full chat interface and opens it on
+http://127.0.0.1:48180/colibri-web/ (or its remembered free local port). No DeepSeek engine is bundled.
 
 ## Try it
 
@@ -11,7 +11,7 @@ checkpoint matching the pinned manifest, or Download and select a destination
 (an external SSD is supported). Downloads go into `LlamaNest-models/qwen36-35b`
 inside that destination. Confirm the roughly 23 GB download before it starts.
 Press Start. The app verifies every SHA-256 and exact size, starts the bridge on
-127.0.0.1:48180 (or an OS-selected free loopback port if occupied), checks its authenticated model endpoint, and opens the website
+127.0.0.1:48180 (or an OS-selected free loopback port if occupied), checks its authenticated model endpoint, and opens the bundled local chat
 with a one-session key in the URL fragment. The existing site removes the
 fragment and connects automatically. No clipboard/manual key is needed.
 Keep Connect open while chatting; Stop or closing the app terminates its worker
@@ -79,3 +79,25 @@ current response. The source and both package builders include the helper; the
 Windows `-SmokeTest` also constructs the panel and queries the real inventory.
 Mac native UI has been checked locally; Windows UI and real-model validation
 remain required on a Windows machine before distribution.
+
+## Local chat and offline reload (Beta 6)
+
+The UI is included in both packages and served by the same loopback listener as
+the authenticated model API. After the model is present, Internet is unnecessary
+for text chat and page reload. Keep Connect open. No online page, DNS lookup,
+CDN script or proxy is needed for the core chat. Downloads, OCR language data,
+network speech services and other explicit online features still need Internet.
+
+The successful port is remembered in `ui-port` in the platform's Connect settings
+directory, so reopening normally returns to the same browser origin. If that port
+is occupied, Connect chooses a free loopback port without stopping its owner.
+Browser storage belongs to each origin: the website and local chat have separate
+conversations, and changing the local port or browser also changes the visible
+archive. The local UI explains transferring a conversation through Share → JSON
+on the website and Import chat locally. No website data is deleted or silently
+moved. Closing an obsolete engine before starting helps preserve the usual port.
+
+Build the UI with the pinned website source and
+`LLAMANEST_LOCAL_UI=1 LLAMANEST_WEB_OUTPUT=/output/path python3 scripts/build-colibri-web.py`,
+then pass `--ui /output/path` to either package builder. The release workflow
+builds this artifact once and includes it in both native packages.

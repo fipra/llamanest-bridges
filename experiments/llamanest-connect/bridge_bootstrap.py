@@ -1,5 +1,6 @@
 """Bind the bridge once, falling back to an OS-selected loopback port."""
 import errno
+import os
 from pathlib import Path
 import runpy
 import socketserver
@@ -14,6 +15,9 @@ def install_binding(port_file):
         # Only the Connect HTTP listener may choose an alternative port.
         if server.server_address != ('127.0.0.1', 48180):
             return original(server)
+        preferred = os.environ.get('LLAMANEST_UI_PORT', '')
+        if preferred.isdigit() and 1024 <= int(preferred) <= 65535:
+            server.server_address = ('127.0.0.1', int(preferred))
         try:
             original(server)
         except OSError as error:
@@ -21,6 +25,10 @@ def install_binding(port_file):
                 raise
             server.server_address = ('127.0.0.1', 0)
             original(server)
+        ui = Path(__file__).parent / 'ui'
+        if ui.is_dir() and getattr(server, 'RequestHandlerClass', None):
+            from local_ui import handler_for
+            server.RequestHandlerClass = handler_for(server.RequestHandlerClass, ui)
         # Publish only after the socket is bound. No probe/release race.
         temporary = port_file.with_suffix('.tmp')
         temporary.write_text(str(server.server_address[1]), encoding='ascii')

@@ -138,6 +138,8 @@ def prepare(dest, manifest, download):
 
 def serve(model):
     global child
+    if not (ROOT / 'ui/index.html').is_file():
+        raise RuntimeError('Local interface missing. Re-extract the complete Connect package.')
     token = secrets.token_hex(32)
     env = dict(os.environ, COLI_API_KEY=token, COLI_ENGINE=str(ROOT / ('colibri/qwen36.exe' if WINDOWS else 'colibri/qwen36')),
                Q36_MAXT='32000', PYTHONUNBUFFERED='1')
@@ -146,6 +148,15 @@ def serve(model):
     logdir = Path(os.environ['LOCALAPPDATA']) / 'LlamaNest Connect/Logs' if WINDOWS else Path.home() / 'Library/Logs/LlamaNest Connect'
     logdir.mkdir(parents=True, exist_ok=True)
     logfile = logdir / ('bridge-' + secrets.token_hex(8) + '.log')
+    settings = Path(os.environ['LOCALAPPDATA']) / 'LlamaNest Connect' if WINDOWS else Path.home() / 'Library/Application Support/LlamaNest Connect'
+    settings.mkdir(parents=True, exist_ok=True)
+    port_setting = settings / 'ui-port'
+    try:
+        preferred_port = int(port_setting.read_text(encoding='ascii'))
+        if 1024 <= preferred_port <= 65535:
+            env['LLAMANEST_UI_PORT'] = str(preferred_port)
+    except (OSError, ValueError):
+        pass
     emit('starting')
     with tempfile.TemporaryDirectory(prefix='llamanest-connect-') as session, logfile.open('w') as log:
         port_file = Path(session) / 'port'
@@ -167,8 +178,8 @@ def serve(model):
                 req = urllib.request.Request(f'http://127.0.0.1:{port}/v1/models', headers={'Authorization': 'Bearer ' + token})
                 with opener.open(req, timeout=2) as response:
                     if json.load(response).get('data'):
-                        emit('ready', port=port, url='https://llamanest.vercel.app/colibri-web/#colibri-key=' + token
-                             + (f'&colibri-port={port}' if port != PORT else ''))
+                        port_setting.write_text(str(port), encoding='ascii')
+                        emit('ready', port=port, url=f'http://127.0.0.1:{port}/colibri-web/#colibri-key={token}&colibri-port={port}')
                         child.wait()
                         raise RuntimeError('Bridge stopped. See ' + str(logfile))
             except (OSError, ValueError):

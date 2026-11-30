@@ -210,8 +210,9 @@ $timer.Add_Tick({
             $statusLabel.Text = T $event.state
             $detailLabel.Text = $event.detail
             if ($null -ne $event.progress) { $progress.Value = [Math]::Max(0,[Math]::Min(1000,[int]($event.progress * 1000))) }
-            if ($event.state -eq 'ready' -and $event.url -match '^https://llamanest\.vercel\.app/colibri-web/#colibri-key=([a-f0-9]{64})(?:&colibri-port=([1-9][0-9]{0,4}))?$') {
-                $sessionKey = $Matches[1]; $sessionPort = $Matches[2]
+            if ($event.state -eq 'ready' -and $event.url -match '^http://127\.0\.0\.1:(?<uiport>[1-9][0-9]{0,4})/colibri-web/#colibri-key=(?<key>[a-f0-9]{64})&colibri-port=(?<port>[1-9][0-9]{0,4})$') {
+                $sessionKey = $Matches['key']; $sessionPort = $Matches['port']
+                if ($Matches['uiport'] -ne $sessionPort -or [int]$event.port -ne [int]$sessionPort) { continue }
                 if ($sessionPort -and [int]$sessionPort -gt 65535) { continue }
                 $script:webUrl = $event.url; $open.Enabled = $true
                 $codeBox.Text = $sessionKey + $(if ($sessionPort) { ':' + $sessionPort } else { '' }); $copyCode.Enabled = $true
