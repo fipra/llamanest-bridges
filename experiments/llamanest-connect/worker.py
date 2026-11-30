@@ -138,8 +138,6 @@ def prepare(dest, manifest, download):
 
 def serve(model):
     global child
-    if not (ROOT / 'ui/index.html').is_file():
-        raise RuntimeError('Local interface missing. Re-extract the complete Connect package.')
     token = secrets.token_hex(32)
     env = dict(os.environ, COLI_API_KEY=token, COLI_ENGINE=str(ROOT / ('colibri/qwen36.exe' if WINDOWS else 'colibri/qwen36')),
                Q36_MAXT='32000', PYTHONUNBUFFERED='1')
@@ -179,7 +177,7 @@ def serve(model):
                 with opener.open(req, timeout=2) as response:
                     if json.load(response).get('data'):
                         port_setting.write_text(str(port), encoding='ascii')
-                        emit('ready', port=port, url=f'http://127.0.0.1:{port}/colibri-web/#colibri-key={token}&colibri-port={port}')
+                        emit('ready', port=port, url=f'https://llamanest.vercel.app/colibri-web/#colibri-key={token}&colibri-port={port}')
                         child.wait()
                         raise RuntimeError('Bridge stopped. See ' + str(logfile))
             except (OSError, ValueError):

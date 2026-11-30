@@ -7,27 +7,7 @@ on:
 permissions:
   contents: write
 jobs:
-  ui:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Fetch and verify the compiled public interface
-        run: |
-          curl -fL https://github.com/fipra/llamanest-bridges/releases/download/connect-ui-v1/llamanest-connect-ui.zip -o LlamaNest-Connect-UI.zip
-          python3 experiments/llamanest-connect/unpack_ui.py LlamaNest-Connect-UI.zip local-ui c0dd02833b8783df8f94440c5771f4d57ced0354fbbbf37b224f309f43652f78
-      - uses: actions/upload-artifact@v4
-        with:
-          name: connect-ui
-          path: local-ui
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: connect-package-ui
-          path: LlamaNest-Connect-UI.zip
-          if-no-files-found: error
   windows:
-    needs: ui
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -37,10 +17,6 @@ jobs:
           repository: JustVugg/colibri
           ref: e479104ae01bdc40ce81e675299b1d230891b321
           path: colibri-upstream-source
-      - uses: actions/download-artifact@v4
-        with:
-          name: connect-ui
-          path: local-ui
       - name: Download pinned components
         shell: pwsh
         run: |
@@ -58,6 +34,7 @@ jobs:
           $env:CONNECT_PACKAGED_SERVER = (Resolve-Path "$base/colibri/openai_server.py").Path
           & "$base/python/python.exe" -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Worker tests failed' }
+          if (Test-Path "$base/ui") { throw 'Standalone UI must not be packaged' }
           & "$base/Connect.ps1" -SmokeTest
           if ($LASTEXITCODE -ne 0) { throw 'Native UI smoke failed' }
           $events = & "$base/python/python.exe" "$base/worker.py" start "$base/missing-model"
@@ -68,15 +45,10 @@ jobs:
           name: connect-package-windows
           path: release/LlamaNest-Connect-Windows-x64-Beta.zip
   mac:
-    needs: ui
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: connect-ui
-          path: local-ui
       - name: Build Mac companion from pinned existing bridge
         run: |
           curl -fL https://github.com/fipra/llamanest-bridges/releases/download/colibri-web-bridge-mac-v7/LlamaNest-Web-Colibri-Bridge-Mac-arm64.zip -o bridge.zip
@@ -87,6 +59,7 @@ jobs:
           python3 -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
           xcrun swiftc experiments/llamanest-connect/LocalSession.swift experiments/llamanest-connect/test_session.swift -o /tmp/connect-session-test
           /tmp/connect-session-test
+          test ! -d 'release/LlamaNest Connect Beta.app/Contents/Resources/ui'
           codesign --verify --strict 'release/LlamaNest Connect Beta.app'
           ditto -c -k --sequesterRsrc --keepParent 'release/LlamaNest Connect Beta.app' release/LlamaNest-Connect-Mac-arm64-Beta.zip
       - uses: actions/upload-artifact@v4
@@ -108,4 +81,4 @@ jobs:
         run: |
           cd release
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create connect-beta-v7 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect Beta 7 — Automatic local chat startup' --notes 'Fixes the Mac local-chat URL validation that left the reopen button unavailable despite a ready model. Chat opens automatically when the local service is ready, and the reopen button stays available. Connect now starts the saved model on launch by default on Mac and Windows; this preference can be disabled. Existing-engine review remains in place and no other engines are stopped automatically. Includes a native Swift regression test for the real worker event, local HTTP/auth checks and Windows UI checks. Local chat and page reload work without Internet after model download. Existing website chats remain separate and can be transferred via JSON. Mac requires Python 3.10+; Windows includes Python. No model weights. Unsigned/not notarized beta.'
+          gh release create connect-beta-v8 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect Beta 8 — LlamaNest website with local inference' --notes 'Restores the chat on https://llamanest.vercel.app/colibri-web/ and removes the standalone interface from both connection packages. Connect keeps automatic model startup, automatic website opening, the reopen button and local engine controls. Inference stays on the computer: an already loaded chat can continue through an Internet interruption. Offline reload requires the website service worker and assets to have been cached by that browser; no new online-only lock or subscription checks are introduced. Existing website chats remain on their original browser origin. Native Mac URL validation and Windows ready-event checks verify the trusted website session. Mac requires Python 3.10+; Windows includes Python. No model weights. Unsigned/not notarized beta.'

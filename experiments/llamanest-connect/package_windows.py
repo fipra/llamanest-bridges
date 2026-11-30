@@ -1,6 +1,5 @@
 """Package only Qwen and the pinned embedded CPython runtime for Windows x64."""
 import argparse
-from local_ui import copy_ui
 import hashlib
 from pathlib import Path, PurePosixPath
 import shutil
@@ -31,13 +30,12 @@ def patch_usage(server):
         raise ValueError('Unexpected upstream usage payload; refusing to publish without speed metrics')
     server.write_text(text.replace(old, new, 1), encoding='utf-8')
 
-def build(engine_zip, python_zip, output, notices, ui):
+def build(engine_zip, python_zip, output, notices):
     with tempfile.TemporaryDirectory(prefix='llamanest-connect-') as temp:
         temp = Path(temp)
         upstream = temp / 'upstream'
         extract(engine_zip, upstream, COLIBRI_SHA)
         stage = temp / 'LlamaNest-Connect-Windows-Beta'
-        copy_ui(ui, stage / 'ui')
         engine = stage / 'colibri'
         engine.mkdir(parents=True)
         for pattern in ['*.py', '*.dll']:
@@ -52,7 +50,7 @@ def build(engine_zip, python_zip, output, notices, ui):
         extract(python_zip, stage / 'python', PYTHON_SHA)
         # Explicit imports only; embedded Python ignores ambient PYTHONPATH/site-packages.
         (stage / 'python/python315._pth').write_text('python315.zip\n.\n..\n../colibri\n', encoding='utf-8')
-        for name in ['Connect.ps1', 'Start LlamaNest Connect.cmd', 'strings.json', 'worker.py', 'engine_control.py', 'bridge_bootstrap.py', 'local_ui.py', 'README.md']:
+        for name in ['Connect.ps1', 'Start LlamaNest Connect.cmd', 'strings.json', 'worker.py', 'engine_control.py', 'bridge_bootstrap.py', 'README.md']:
             shutil.copy2(ROOT / name, stage / name)
         # Windows PowerShell 5.1 needs a BOM for UTF-8 non-ASCII script strings.
         ps = stage / 'Connect.ps1'
@@ -61,7 +59,7 @@ def build(engine_zip, python_zip, output, notices, ui):
         shutil.copy2(REPO / 'LICENSE', stage / 'LICENSE-LlamaNest.txt')
         for name in ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']:
             shutil.copy2(notices / name, stage / ('COLIBRI-' + name))
-        (stage / 'LEGGIMI.txt').write_text('LlamaNest Connect — Windows x64 BETA\n\nEstrai TUTTO lo ZIP, poi apri Start LlamaNest Connect.cmd. Python è incluso. Scegli una cartella Qwen esistente oppure Scarica Qwen (circa 23 GB, anche su SSD esterno). Premi Avvia: la chat si apre in locale e funziona senza Internet dopo il download del modello, senza copiare chiavi. Lascia Connect aperto.\n\nExtract the ENTIRE ZIP, then open Start LlamaNest Connect.cmd. Python is included. Choose an existing Qwen folder or Download Qwen (about 23 GB, external SSD supported). Start opens the bundled local chat. After downloading the model, text chat and page reload work without Internet. Keep Connect open.\n\nWindows 10/11 x64. Experimental: real-model inference still needs validation on Windows. Unsigned beta; managed work PCs may block scripts. No admin rights are requested and no system execution policy is changed.\n',encoding='utf-8')
+        (stage / 'LEGGIMI.txt').write_text('LlamaNest Connect — Windows x64 BETA\n\nEstrai TUTTO lo ZIP, poi apri Start LlamaNest Connect.cmd. Python è incluso. Scegli una cartella Qwen esistente oppure Scarica Qwen (circa 23 GB, anche su SSD esterno). Premi Avvia: la chat si apre sul sito LlamaNest; il modello resta sul computer, senza copiare chiavi. Lascia Connect aperto.\n\nExtract the ENTIRE ZIP, then open Start LlamaNest Connect.cmd. Python is included. Choose an existing Qwen folder or Download Qwen (about 23 GB, external SSD supported). Start opens the LlamaNest website. The model runs locally. An already loaded chat can continue through an Internet interruption. Keep Connect open.\n\nWindows 10/11 x64. Experimental: real-model inference still needs validation on Windows. Unsigned beta; managed work PCs may block scripts. No admin rights are requested and no system execution policy is changed.\n',encoding='utf-8')
         output.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
             for path in sorted(stage.rglob('*')):
@@ -75,6 +73,5 @@ if __name__ == '__main__':
     parser.add_argument('python_zip', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--notices', type=Path, default=REPO / 'colibri-upstream-source')
-    parser.add_argument('--ui', type=Path, default=REPO / 'local-ui')
     args = parser.parse_args()
-    build(args.engine_zip, args.python_zip, args.output, args.notices, args.ui)
+    build(args.engine_zip, args.python_zip, args.output, args.notices)

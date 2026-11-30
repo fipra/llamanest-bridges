@@ -1,10 +1,10 @@
 {
   "subtitle": [
-    "Your AI. On this computer. With or without Internet.",
-    "La tua AI. Su questo computer. Con o senza Internet.",
-    "Votre IA. Sur cet ordinateur. Avec ou sans Internet.",
-    "Ihre KI. Auf diesem Computer. Mit oder ohne Internet.",
-    "Tu IA. En este equipo. Con o sin Internet."
+    "Your local model. Your chat on LlamaNest.",
+    "Il modello sul tuo computer. La chat su LlamaNest.",
+    "Votre modèle local. Votre chat sur LlamaNest.",
+    "Ihr lokales Modell. Ihr Chat auf LlamaNest.",
+    "Tu modelo local. Tu chat en LlamaNest."
   ],
   "choose": [
     "Use existing Qwen folder",
@@ -21,11 +21,11 @@
     "Descargar Qwen · 23 GB…"
   ],
   "start": [
-    "Start and open local chat",
-    "Avvia e apri la chat locale",
-    "Démarrer et ouvrir le chat local",
-    "Starten und lokalen Chat öffnen",
-    "Iniciar y abrir chat local"
+    "Start and open LlamaNest",
+    "Avvia e apri LlamaNest",
+    "Démarrer et ouvrir LlamaNest",
+    "Starten und LlamaNest öffnen",
+    "Iniciar y abrir LlamaNest"
   ],
   "stop": [
     "Stop",
@@ -35,11 +35,11 @@
     "Detener"
   ],
   "open": [
-    "Open local chat",
-    "Apri chat locale",
-    "Ouvrir le chat local",
-    "Lokalen Chat öffnen",
-    "Abrir chat local"
+    "Open LlamaNest",
+    "Apri LlamaNest",
+    "Ouvrir LlamaNest",
+    "LlamaNest öffnen",
+    "Abrir LlamaNest"
   ],
   "idle": [
     "Choose a model folder to begin.",
@@ -84,11 +84,11 @@
     "Iniciando el puente local…"
   ],
   "ready": [
-    "Connected locally. Chat and page reload work without Internet.",
-    "Collegato in locale. Chat e ricarica della pagina funzionano senza Internet.",
-    "Connecté localement. Chat et rechargement fonctionnent sans Internet.",
-    "Lokal verbunden. Chat und Neuladen funktionieren ohne Internet.",
-    "Conectado localmente. El chat y la recarga funcionan sin Internet."
+    "Connected. Chat on LlamaNest.",
+    "Collegato. Usa la chat su LlamaNest.",
+    "Connecté. Discutez sur LlamaNest.",
+    "Verbunden. Chatten Sie auf LlamaNest.",
+    "Conectado. Usa el chat en LlamaNest."
   ],
   "error": [
     "Unable to continue",
@@ -105,11 +105,11 @@
     "Detenido. Las descargas pueden reanudarse."
   ],
   "note": [
-    "Keep Connect open while chatting. Download the model once; chat then works offline. Downloads and online features need Internet. The local chat uses separate browser storage from the website.",
-    "Lascia Connect aperto mentre chatti. Scarica il modello una volta; poi la chat funziona offline. Download e funzioni online richiedono Internet. La chat locale ha un archivio nel browser separato dal sito.",
-    "Gardez Connect ouvert pendant le chat. Téléchargez le modèle une fois ; le chat fonctionne ensuite hors ligne. Les téléchargements et fonctions en ligne nécessitent Internet. Le chat local utilise un stockage distinct du site.",
-    "Connect beim Chatten geöffnet lassen. Modell einmal herunterladen, danach funktioniert der Chat offline. Downloads und Onlinefunktionen benötigen Internet. Der lokale Chat speichert getrennt von der Website.",
-    "Mantén Connect abierto durante el chat. Descarga el modelo una vez; después el chat funciona sin conexión. Descargas y funciones online requieren Internet. El chat local usa almacenamiento distinto del sitio."
+    "Keep Connect open. The chat opens on the LlamaNest website; the model runs on this computer. An already loaded chat can continue if Internet drops. Reloading offline needs the site to be saved in this browser.",
+    "Lascia Connect aperto. La chat si apre sul sito LlamaNest; il modello lavora su questo computer. Una chat già caricata può continuare se Internet cade. La ricarica offline richiede il sito salvato in questo browser.",
+    "Gardez Connect ouvert. Le chat s’ouvre sur le site LlamaNest ; le modèle tourne sur cet ordinateur. Un chat chargé peut continuer sans Internet. Recharger hors ligne nécessite le site enregistré dans ce navigateur.",
+    "Connect geöffnet lassen. Der Chat öffnet sich auf der LlamaNest-Website; das Modell läuft auf diesem Computer. Ein geladener Chat kann bei Internetausfall fortfahren. Offline-Neuladen benötigt eine gespeicherte Website in diesem Browser.",
+    "Mantén Connect abierto. El chat se abre en el sitio LlamaNest; el modelo funciona en este equipo. Un chat cargado puede continuar si se corta Internet. Recargar sin conexión requiere el sitio guardado en este navegador."
   ],
   "destination": [
     "Choose where to save Qwen (external SSD supported)",
@@ -273,10 +273,10 @@
     "Iniciar automáticamente al abrir Connect"
   ],
   "invalidSession": [
-    "The local session address is invalid. Restart Connect.",
-    "L’indirizzo della sessione locale non è valido. Riavvia Connect.",
-    "L’adresse de session locale est invalide. Redémarrez Connect.",
-    "Die lokale Sitzungsadresse ist ungültig. Starten Sie Connect neu.",
-    "La dirección de la sesión local no es válida. Reinicia Connect."
+    "The LlamaNest session address is invalid. Restart Connect.",
+    "L’indirizzo della sessione LlamaNest non è valido. Riavvia Connect.",
+    "L’adresse de session LlamaNest est invalide. Redémarrez Connect.",
+    "Die LlamaNest-Sitzungsadresse ist ungültig. Starten Sie Connect neu.",
+    "La dirección de sesión LlamaNest no es válida. Reinicia Connect."
   ]
 }

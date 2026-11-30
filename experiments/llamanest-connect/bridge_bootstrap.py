@@ -25,10 +25,6 @@ def install_binding(port_file):
                 raise
             server.server_address = ('127.0.0.1', 0)
             original(server)
-        ui = Path(__file__).parent / 'ui'
-        if ui.is_dir() and getattr(server, 'RequestHandlerClass', None):
-            from local_ui import handler_for
-            server.RequestHandlerClass = handler_for(server.RequestHandlerClass, ui)
         # Publish only after the socket is bound. No probe/release race.
         temporary = port_file.with_suffix('.tmp')
         temporary.write_text(str(server.server_address[1]), encoding='ascii')
