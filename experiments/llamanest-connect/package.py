@@ -31,6 +31,9 @@ for source in (bridge / 'colibri').glob('*.py'):
     shutil.copy2(source, resources / 'colibri' / source.name)
 for name in ['coli', 'qwen36']:
     shutil.copy2(bridge / 'colibri' / name, resources / 'colibri' / name)
+subprocess.run(['xcrun', 'clang++', '-std=c++17', '-O2', '-target', 'arm64-apple-macosx13.0',
+                str(ROOT / 'engine_guard.cpp'), '-o', str(resources / 'colibri/engine-guard')], check=True)
+subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', str(resources / 'colibri/engine-guard')], check=True)
 for name in ['data', 'profiles']:
     if (bridge / 'colibri' / name).is_dir():
         shutil.copytree(bridge / 'colibri' / name, resources / 'colibri' / name, dirs_exist_ok=True)

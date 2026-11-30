@@ -30,7 +30,9 @@ def patch_usage(server):
         raise ValueError('Unexpected upstream usage payload; refusing to publish without speed metrics')
     server.write_text(text.replace(old, new, 1), encoding='utf-8')
 
-def build(engine_zip, python_zip, output, notices):
+def build(engine_zip, python_zip, output, notices, guard):
+    if not guard.is_file():
+        raise ValueError('Build the protected native engine launcher first')
     with tempfile.TemporaryDirectory(prefix='llamanest-connect-') as temp:
         temp = Path(temp)
         upstream = temp / 'upstream'
@@ -43,6 +45,7 @@ def build(engine_zip, python_zip, output, notices):
                 shutil.copy2(source, engine / source.name)
         for name in ['coli', 'qwen36.exe']:
             shutil.copy2(upstream / name, engine / name)
+        shutil.copy2(guard, engine / 'engine-guard.exe')
         for name in ['data', 'profiles']:
             if (upstream / name).is_dir():
                 shutil.copytree(upstream / name, engine / name)
@@ -73,5 +76,6 @@ if __name__ == '__main__':
     parser.add_argument('python_zip', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--notices', type=Path, default=REPO / 'colibri-upstream-source')
+    parser.add_argument('--guard', type=Path, required=True)
     args = parser.parse_args()
-    build(args.engine_zip, args.python_zip, args.output, args.notices)
+    build(args.engine_zip, args.python_zip, args.output, args.notices, args.guard)

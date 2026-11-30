@@ -1,0 +1,43 @@
+name: Validate Connect engine isolation
+on:
+  workflow_dispatch:
+  push:
+    branches: ['security/engine-network-isolation']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native guard and synthetic engine
+        shell: powershell
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          cmd /c "`"$vcvars`" && cl /nologo /std:c++17 /EHsc /O2 /MT /DUNICODE /D_UNICODE experiments\llamanest-connect\engine_guard.cpp /Fe:engine-guard.exe /link userenv.lib advapi32.lib ole32.lib"
+          if ($LASTEXITCODE -ne 0) { throw 'Native guard compilation failed' }
+          cmd /c "`"$vcvars`" && cl /nologo /std:c++17 /EHsc /O2 /MT experiments\llamanest-connect\guard_probe.cpp /Fe:guard-probe.exe /link ws2_32.lib"
+          if ($LASTEXITCODE -ne 0) { throw 'Synthetic engine compilation failed' }
+      - name: Verify kernel network denial and inherited isolation
+        shell: powershell
+        run: |
+          $env:CONNECT_NATIVE_GUARD = (Resolve-Path engine-guard.exe).Path
+          $env:CONNECT_GUARD_PROBE = (Resolve-Path guard-probe.exe).Path
+          python -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Native isolation checks failed' }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native guard and synthetic engine
+        run: |
+          xcrun clang++ -std=c++17 -O2 experiments/llamanest-connect/engine_guard.cpp -o engine-guard
+          xcrun clang++ -std=c++17 -O2 experiments/llamanest-connect/guard_probe.cpp -o guard-probe
+      - name: Verify kernel network denial and inherited isolation
+        run: |
+          export CONNECT_NATIVE_GUARD="$PWD/engine-guard"
+          export CONNECT_GUARD_PROBE="$PWD/guard-probe"
+          python3 -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v

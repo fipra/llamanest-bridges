@@ -138,8 +138,17 @@ def prepare(dest, manifest, download):
 
 def serve(model):
     global child
+    guard = ROOT / ('colibri/engine-guard.exe' if WINDOWS else 'colibri/engine-guard')
+    if not guard.is_file():
+        raise RuntimeError('Protected engine launcher is missing. Re-extract the complete Connect package.')
     token = secrets.token_hex(32)
-    env = dict(os.environ, COLI_API_KEY=token, COLI_ENGINE=str(ROOT / ('colibri/qwen36.exe' if WINDOWS else 'colibri/qwen36')),
+    # Do not give the inference tree cloud credentials, proxy settings, or loader
+    # injection variables from the user's shell. Downloads run separately.
+    allowed = {'PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR', 'HOME',
+               'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'LANG', 'LC_ALL', 'LC_CTYPE',
+               'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE'}
+    env = {key: value for key, value in os.environ.items() if key.upper() in allowed}
+    env.update(COLI_API_KEY=token, COLI_ENGINE=str(guard),
                Q36_MAXT='32000', PYTHONUNBUFFERED='1')
     if not WINDOWS:
         env['COLI_METAL'] = '1'
