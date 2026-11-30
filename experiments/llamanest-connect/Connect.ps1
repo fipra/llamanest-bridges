@@ -213,6 +213,16 @@ $start.Add_Click({ if (ShowEngines $true) { StartWorker 'start' } })
 $enginesButton.Add_Click({ [void](ShowEngines $false) })
 $stop.Add_Click({ if ($script:runner) { $script:runner.Stop() }; $codeBox.Text = ''; $copyCode.Enabled = $false; $script:state = 'stopped'; $statusLabel.Text = T 'stopped'; $open.Enabled = $false })
 $open.Add_Click({ if ($script:webUrl) { Start-Process $script:webUrl } })
+function SetReadySession($event) {
+    $script:webUrl=$null; $open.Enabled=$false; $codeBox.Text=''; $copyCode.Enabled=$false
+    $valid = [string]$event.url -match '^http://127\.0\.0\.1:(?<uiport>[1-9][0-9]{0,4})/colibri-web/#colibri-key=(?<key>[a-f0-9]{64})&colibri-port=(?<port>[1-9][0-9]{0,4})$'
+    if ($event.state -ne 'ready' -or -not $valid) { throw (T 'invalidSession') }
+    $sessionKey=$Matches['key']; $sessionPort=$Matches['port']
+    if ($Matches['uiport'] -ne $sessionPort -or [int]$event.port -ne [int]$sessionPort -or [int]$sessionPort -gt 65535) { throw (T 'invalidSession') }
+    $script:webUrl=$event.url; $open.Enabled=$true
+    $codeBox.Text=$sessionKey+':'+$sessionPort; $copyCode.Enabled=$true
+    if (-not $SmokeTest) { Start-Process $script:webUrl }
+}
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 150
 $timer.Add_Tick({
@@ -225,15 +235,7 @@ $timer.Add_Tick({
             $statusLabel.Text = T $event.state
             $detailLabel.Text = $event.detail
             if ($null -ne $event.progress) { $progress.Value = [Math]::Max(0,[Math]::Min(1000,[int]($event.progress * 1000))) }
-            if ($event.state -eq 'ready') {
-                if ($event.url -notmatch '^http://127\.0\.0\.1:(?<uiport>[1-9][0-9]{0,4})/colibri-web/#colibri-key=(?<key>[a-f0-9]{64})&colibri-port=(?<port>[1-9][0-9]{0,4})$') { throw (T 'invalidSession') }
-                $sessionKey = $Matches['key']; $sessionPort = $Matches['port']
-                if ($Matches['uiport'] -ne $sessionPort -or [int]$event.port -ne [int]$sessionPort) { throw (T 'invalidSession') }
-                if ([int]$sessionPort -gt 65535) { throw (T 'invalidSession') }
-                $script:webUrl = $event.url; $open.Enabled = $true
-                $codeBox.Text = $sessionKey + $(if ($sessionPort) { ':' + $sessionPort } else { '' }); $copyCode.Enabled = $true
-                Start-Process $script:webUrl
-            }
+            if ($event.state -eq 'ready') { SetReadySession $event }
         } catch { $statusLabel.Text = T 'error'; $detailLabel.Text = $_.Exception.Message }
     }
     if ($script:runner.Process -and $script:runner.Process.HasExited) {
@@ -247,7 +249,14 @@ if ($SmokeTest) {
     if (!(Test-Path -LiteralPath (Join-Path $root 'python/python.exe'))) { throw 'Embedded Python missing' }
     if ($choose.Text.Length -lt 4 -or $form.Controls.Count -lt 10) { throw 'Invalid UI' }
     [void](ShowEngines $false)
-    Write-Output 'Connect Windows UI and engine inventory smoke test passed'
+    $key='b'*64
+    $good=@{state='ready';port=48180;url=('http://127.0.0.1:48180/colibri-web/#colibri-key='+$key+'&colibri-port=48180')}
+    SetReadySession $good
+    if (!$open.Enabled -or !$script:webUrl -or $codeBox.Text -ne ($key+':48180')) { throw 'Ready event did not enable local chat' }
+    $rejected=$false
+    try { SetReadySession @{state='ready';port=48180;url='https://evil.example/'} } catch { $rejected=$true }
+    if (!$rejected -or $open.Enabled -or $script:webUrl) { throw 'Invalid session was not rejected' }
+    Write-Output 'Connect Windows UI, ready-event launch and engine inventory smoke test passed'
     $form.Dispose(); exit 0
 }
 $form.Add_Shown({
