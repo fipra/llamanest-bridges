@@ -27,6 +27,8 @@ let translations: [String: [String]] = [
     "cancel": ["Cancel", "Annulla", "Annuler", "Abbrechen", "Cancelar"],
     "python": ["Python 3.10+ is required for this prototype.", "Questo prototipo richiede Python 3.10+.", "Ce prototype nécessite Python 3.10+.", "Dieser Prototyp benötigt Python 3.10+.", "Este prototipo requiere Python 3.10+."],
 ]
+let modelTranslations: [String: [String]] = ["modelChoice": ["Model", "Modello", "Modèle", "Modell", "Modelo"], "generalModel": ["Qwen3.6 35B · General · 23 GB", "Qwen3.6 35B · Generale · 23 GB", "Qwen3.6 35B · Général · 23 Go", "Qwen3.6 35B · Allgemein · 23 GB", "Qwen3.6 35B · General · 23 GB"], "codingModel": ["Qwen3-Coder 30B · Programming · 19 GB", "Qwen3-Coder 30B · Programmazione · 19 GB", "Qwen3-Coder 30B · Programmation · 19 Go", "Qwen3-Coder 30B · Programmierung · 19 GB", "Qwen3-Coder 30B · Programación · 19 GB"], "download": ["Download selected model…", "Scarica il modello scelto…", "Télécharger le modèle choisi…", "Gewähltes Modell herunterladen…", "Descargar el modelo elegido…"], "confirm": ["Download and verify the selected model in this folder? Existing downloads will resume.", "Scaricare e verificare il modello scelto in questa cartella? I download già iniziati verranno ripresi.", "Télécharger et vérifier le modèle choisi dans ce dossier ? Les téléchargements existants reprendront.", "Gewähltes Modell hier herunterladen und prüfen? Vorhandene Downloads werden fortgesetzt.", "¿Descargar y verificar el modelo elegido en esta carpeta? Se reanudarán las descargas existentes."]]
+
 let engineTranslations: [String: [String]] = [
     "engines": [
         "Local engines",
@@ -146,7 +148,7 @@ let engineTranslations: [String: [String]] = [
 func tr(_ key: String) -> String {
     let language = Locale.preferredLanguages.first?.prefix(2) ?? "en"
     let index = ["en", "it", "fr", "de", "es"].firstIndex(of: String(language)) ?? 0
-    return translations[key]?[index] ?? engineTranslations[key]?[index] ?? key
+    return modelTranslations[key]?[index] ?? translations[key]?[index] ?? engineTranslations[key]?[index] ?? key
 }
 
 struct EngineRow: Decodable, Identifiable {
@@ -226,7 +228,22 @@ final class Connect: ObservableObject {
         }
     }
 
-    @Published var folder = UserDefaults.standard.string(forKey: "modelFolder") ?? ""
+    @Published var modelKey = UserDefaults.standard.string(forKey: "selectedModel") == "qwen-coder" ? "qwen-coder" : "qwen36" {
+        didSet {
+            guard modelKey != oldValue else { return }
+            UserDefaults.standard.set(folder, forKey: "modelFolder-" + oldValue)
+            folder = UserDefaults.standard.string(forKey: "modelFolder-" + modelKey) ?? ""
+            UserDefaults.standard.set(modelKey, forKey: "selectedModel")
+            state = "idle"; detail = ""; webURL = nil
+        }
+    }
+    @Published var folder: String = {
+        let defaults = UserDefaults.standard
+        let key = defaults.string(forKey: "selectedModel") == "qwen-coder" ? "qwen-coder" : "qwen36"
+        return defaults.string(forKey: "modelFolder-" + key) ?? (key == "qwen36" ? defaults.string(forKey: "modelFolder") ?? "" : "")
+    }()
+    var modelFolderName: String { modelKey == "qwen-coder" ? "qwen3-coder-30b" : "qwen36-35b" }
+    var modelLabel: String { tr(modelKey == "qwen-coder" ? "codingModel" : "generalModel") }
     @Published var state = "idle"
     @Published var detail = ""
     @Published var progress: Double = 0
@@ -253,17 +270,17 @@ final class Connect: ObservableObject {
         panel.allowsMultipleSelection = false
         panel.message = tr(download ? "destination" : "choose")
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let dest = download ? url.appendingPathComponent("LlamaNest-models/qwen36-35b") : url
+        let dest = download ? url.appendingPathComponent("LlamaNest-models/" + modelFolderName) : url
         if download {
             let alert = NSAlert()
             alert.messageText = tr("download")
-            alert.informativeText = tr("confirm") + "\n\n" + dest.path
+            alert.informativeText = modelLabel + "\n\n" + tr("confirm") + "\n\n" + dest.path
             alert.addButton(withTitle: tr("download"))
             alert.addButton(withTitle: tr("cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         folder = dest.path
-        UserDefaults.standard.set(folder, forKey: "modelFolder")
+        UserDefaults.standard.set(folder, forKey: "modelFolder-" + modelKey)
         state = "idle"; detail = ""
         if download { run("download") }
     }
@@ -288,7 +305,7 @@ final class Connect: ObservableObject {
         pending = Data(); progress = 0; webURL = nil
         state = "verifying"; detail = ""; busy = true
         p.executableURL = URL(fileURLWithPath: executable)
-        p.arguments = [Bundle.main.resourcePath! + "/worker.py", action, folder]
+        p.arguments = [Bundle.main.resourcePath! + "/worker.py", action, folder, "--model", modelKey]
         p.standardOutput = output
         p.standardError = FileHandle.nullDevice
         var env = ProcessInfo.processInfo.environment
@@ -354,7 +371,10 @@ final class Delegate: NSObject, NSApplicationDelegate {
                     Spacer(); Text("BETA").font(.caption.bold()).foregroundColor(.orange)
                 }
                 Divider()
-                Text("Qwen3.6 35B A3B · Colibrì").font(.headline)
+                Picker(tr("modelChoice"), selection: $connect.modelKey) {
+                    Text(tr("generalModel")).tag("qwen36")
+                    Text(tr("codingModel")).tag("qwen-coder")
+                }.disabled(connect.busy)
                 HStack {
                     Button(tr("choose")) { connect.select(download: false) }
                     Button(tr("download")) { connect.select(download: true) }

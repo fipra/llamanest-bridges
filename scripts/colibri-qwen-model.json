@@ -222,5 +222,11 @@
       "size": 514922112,
       "sha256": "b516d6817f490658c9c178c3cc3ca833708d78253526ed51883fa4fff8cb7662"
     }
-  ]
+  ],
+  "id": "qwen36",
+  "name": "Qwen3.6-35B-A3B",
+  "folder": "qwen36-35b",
+  "model_id": "Qwen3.6-35B-A3B",
+  "license": "Apache-2.0",
+  "source": "https://huggingface.co/Qwen/Qwen3.6-35B-A3B"
 }

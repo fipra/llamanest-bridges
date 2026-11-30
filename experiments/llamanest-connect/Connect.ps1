@@ -18,9 +18,9 @@ public class ConnectRunner {
     public ConcurrentQueue<string> Lines = new ConcurrentQueue<string>();
     public Process Process;
     private static string Quote(string s) { return "\"" + s.Replace("\"", "\\\"").TrimEnd('\\') + "\""; }
-    public void Start(string python, string worker, string action, string folder) {
+    public void Start(string python, string worker, string action, string folder, string model) {
         Process = new Process();
-        Process.StartInfo = new ProcessStartInfo(python, Quote(worker) + " " + action + " " + Quote(folder));
+        Process.StartInfo = new ProcessStartInfo(python, Quote(worker) + " " + action + " " + Quote(folder) + " --model " + Quote(model));
         Process.StartInfo.UseShellExecute = false;
         Process.StartInfo.CreateNoWindow = true;
         Process.StartInfo.RedirectStandardOutput = true;
@@ -39,6 +39,8 @@ $script:runner = $null
 $script:webUrl = $null
 $script:state = 'idle'
 $script:folder = ''
+$script:modelKey = 'qwen36'
+$script:folders = @{}
 $script:autoStart = $true
 $settingsDir = Join-Path $env:LOCALAPPDATA 'LlamaNest Connect'
 $settingsFile = Join-Path $settingsDir 'settings.json'
@@ -46,6 +48,9 @@ if (Test-Path -LiteralPath $settingsFile) {
     try {
         $saved = Get-Content -LiteralPath $settingsFile -Raw -Encoding UTF8 | ConvertFrom-Json
         $script:folder = $saved.folder
+        if ($saved.modelKey -in @('qwen36','qwen-coder')) { $script:modelKey = $saved.modelKey }
+        if ($saved.folders) { foreach ($entry in $saved.folders.PSObject.Properties) { if ($entry.Name -in @('qwen36','qwen-coder')) { $script:folders[$entry.Name] = [string]$entry.Value } } }
+        $script:folders[$script:modelKey] = $script:folder
         if ($null -ne $saved.autoStart) { $script:autoStart = [bool]$saved.autoStart }
     } catch {}
 }
@@ -66,7 +71,13 @@ function Button($text, $x, $y, $w) {
 }
 $title = Label 'LlamaNest Connect   BETA' 24 20 650 35
 $title.Font = New-Object Drawing.Font('Segoe UI', 20, [Drawing.FontStyle]::Bold)
-$subtitle = Label 'Qwen3.6 35B A3B · Colibrì' 24 65 650 28
+$subtitle = Label (T 'modelChoice') 24 65 110 28
+$modelSelect = New-Object Windows.Forms.ComboBox
+$modelSelect.DropDownStyle = 'DropDownList'
+$modelSelect.SetBounds(140,63,535,30)
+[void]$modelSelect.Items.Add((T 'generalModel')); [void]$modelSelect.Items.Add((T 'codingModel'))
+$modelSelect.SelectedIndex = $(if ($script:modelKey -eq 'qwen-coder') {1} else {0})
+$form.Controls.Add($modelSelect)
 $choose = Button (T 'choose') 24 108 320
 $download = Button (T 'download') 355 108 320
 $pathLabel = Label $script:folder 24 155 650 46
@@ -93,7 +104,7 @@ $autoStart.Text = T 'autoStart'; $autoStart.Checked=$script:autoStart
 $autoStart.SetBounds(24,487,650,30); $form.Controls.Add($autoStart)
 function SavePreferences {
     [IO.Directory]::CreateDirectory($settingsDir) | Out-Null
-    @{folder=$script:folder;autoStart=$script:autoStart} | ConvertTo-Json | Set-Content -LiteralPath $settingsFile -Encoding UTF8
+    @{folder=$script:folder;autoStart=$script:autoStart;modelKey=$script:modelKey;folders=$script:folders} | ConvertTo-Json | Set-Content -LiteralPath $settingsFile -Encoding UTF8
 }
 $autoStart.Add_CheckedChanged({
     $script:autoStart=$autoStart.Checked
@@ -102,6 +113,7 @@ $autoStart.Add_CheckedChanged({
 $note = Label (T 'note') 24 530 650 80
 $note.Font = New-Object Drawing.Font('Segoe UI', 9)
 function SetBusy($busy) {
+    $modelSelect.Enabled = -not $busy
     $choose.Enabled = -not $busy; $download.Enabled = -not $busy
     $start.Enabled = (-not $busy) -and (-not [string]::IsNullOrWhiteSpace($script:folder))
     $stop.Enabled = $busy
@@ -184,7 +196,7 @@ function StartWorker($action) {
         $codeBox.Text = ''; $copyCode.Enabled = $false
         $script:state = 'verifying'; $statusLabel.Text = T $script:state
         $detailLabel.Text = ''; $progress.Value = 0; $open.Enabled = $false; $script:webUrl = $null; $codeBox.Text = ''; $copyCode.Enabled = $false
-        $script:runner.Start((Join-Path $root 'python/python.exe'), (Join-Path $root 'worker.py'), $action, $script:folder)
+        $script:runner.Start((Join-Path $root 'python/python.exe'), (Join-Path $root 'worker.py'), $action, $script:folder, $script:modelKey)
         SetBusy $true
     } catch { $statusLabel.Text = T 'error'; $detailLabel.Text = $_.Exception.Message; SetBusy $false }
 }
@@ -195,10 +207,11 @@ function SelectModel($doDownload) {
     if ($dialog.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) {
         $dest = $dialog.SelectedPath
         if ($doDownload) {
-            $dest = Join-Path $dest 'LlamaNest-models/qwen36-35b'
-            if ([Windows.Forms.MessageBox]::Show((T 'confirm') + "`n`n" + $dest, 'LlamaNest Connect', 'OKCancel', 'Information') -ne 'OK') { $dialog.Dispose(); return }
+            $modelFolder = $(if ($script:modelKey -eq 'qwen-coder') {'qwen3-coder-30b'} else {'qwen36-35b'})
+            $dest = Join-Path $dest ('LlamaNest-models/' + $modelFolder)
+            if ([Windows.Forms.MessageBox]::Show($modelSelect.SelectedItem + "`n`n" + (T 'confirm') + "`n`n" + $dest, 'LlamaNest Connect', 'OKCancel', 'Information') -ne 'OK') { $dialog.Dispose(); return }
         }
-        $script:folder = $dest; $pathLabel.Text = $dest
+        $script:folder = $dest; $script:folders[$script:modelKey] = $dest; $pathLabel.Text = $dest
         try {
             SavePreferences
             SetBusy $false
@@ -207,6 +220,14 @@ function SelectModel($doDownload) {
     }
     $dialog.Dispose()
 }
+$modelSelect.Add_SelectedIndexChanged({
+    $script:folders[$script:modelKey] = $script:folder
+    $script:modelKey = $(if ($modelSelect.SelectedIndex -eq 1) {'qwen-coder'} else {'qwen36'})
+    $script:folder = [string]$script:folders[$script:modelKey]
+    $pathLabel.Text = $script:folder; $script:state = 'idle'; $statusLabel.Text = T 'idle'
+    $detailLabel.Text = ''; $script:webUrl = $null; $open.Enabled = $false; $codeBox.Text = ''; $copyCode.Enabled = $false
+    SavePreferences; SetBusy $false
+})
 $choose.Add_Click({ SelectModel $false })
 $download.Add_Click({ SelectModel $true })
 $start.Add_Click({ if (ShowEngines $true) { StartWorker 'start' } })
@@ -256,6 +277,22 @@ if ($SmokeTest) {
     $rejected=$false
     try { SetReadySession @{state='ready';port=48180;url='https://evil.example/'} } catch { $rejected=$true }
     if (!$rejected -or $open.Enabled -or $script:webUrl) { throw 'Invalid session was not rejected' }
+    if ($modelSelect.Items.Count -ne 2 -or (T 'codingModel') -notmatch 'Coder') { throw 'Coding model selection missing' }
+    $settingsDir = Join-Path $env:TEMP ('connect-model-test-' + [Guid]::NewGuid().ToString('N'))
+    $settingsFile = Join-Path $settingsDir 'settings.json'
+    $modelSelect.SelectedIndex = 0
+    $script:modelKey = 'qwen36'; $script:folder = 'C:\models\general'
+    $script:folders = @{'qwen36'=$script:folder}
+    $modelSelect.SelectedIndex = 1
+    if ($script:modelKey -ne 'qwen-coder' -or $script:folder) { throw 'Model switch reused the wrong folder' }
+    $script:folder = 'D:\models\coder'
+    $modelSelect.SelectedIndex = 0
+    if ($script:folder -ne 'C:\models\general') { throw 'General model folder was not restored' }
+    $persisted = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+    if ($persisted.modelKey -ne 'qwen36' -or $persisted.folders.'qwen-coder' -ne 'D:\models\coder') { throw 'Model preferences did not persist' }
+    Remove-Item -LiteralPath $settingsFile
+    Remove-Item -LiteralPath $settingsDir
+
     Write-Output 'Connect Windows UI, ready-event launch and engine inventory smoke test passed'
     $form.Dispose(); exit 0
 }

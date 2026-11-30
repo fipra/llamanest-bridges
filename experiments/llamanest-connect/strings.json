@@ -14,11 +14,11 @@
     "Usar una carpeta Qwen existente"
   ],
   "download": [
-    "Download Qwen · 23 GB…",
-    "Scarica Qwen · 23 GB…",
-    "Télécharger Qwen · 23 Go…",
-    "Qwen herunterladen · 23 GB…",
-    "Descargar Qwen · 23 GB…"
+    "Download selected model…",
+    "Scarica il modello scelto…",
+    "Télécharger le modèle choisi…",
+    "Gewähltes Modell herunterladen…",
+    "Descargar el modelo elegido…"
   ],
   "start": [
     "Start and open LlamaNest",
@@ -119,11 +119,11 @@
     "Elige dónde guardar Qwen (también SSD externo)"
   ],
   "confirm": [
-    "Download the verified Qwen model into this folder? About 23 GB of data. Existing downloads will resume.",
-    "Scaricare il modello Qwen verificato in questa cartella? Circa 23 GB di dati. I download già iniziati verranno ripresi.",
-    "Télécharger Qwen vérifié dans ce dossier ? Environ 23 Go. Les téléchargements existants reprendront.",
-    "Geprüftes Qwen-Modell hier herunterladen? Etwa 23 GB. Vorhandene Downloads werden fortgesetzt.",
-    "¿Descargar Qwen verificado en esta carpeta? Unos 23 GB. Se reanudarán las descargas existentes."
+    "Download and verify the selected model in this folder? Existing downloads will resume.",
+    "Scaricare e verificare il modello scelto in questa cartella? I download già iniziati verranno ripresi.",
+    "Télécharger et vérifier le modèle choisi dans ce dossier ? Les téléchargements existants reprendront.",
+    "Gewähltes Modell hier herunterladen und prüfen? Vorhandene Downloads werden fortgesetzt.",
+    "¿Descargar y verificar el modelo elegido en esta carpeta? Se reanudarán las descargas existentes."
   ],
   "cancel": [
     "Cancel",
@@ -278,5 +278,26 @@
     "L’adresse de session LlamaNest est invalide. Redémarrez Connect.",
     "Die LlamaNest-Sitzungsadresse ist ungültig. Starten Sie Connect neu.",
     "La dirección de sesión LlamaNest no es válida. Reinicia Connect."
+  ],
+  "modelChoice": [
+    "Model",
+    "Modello",
+    "Modèle",
+    "Modell",
+    "Modelo"
+  ],
+  "generalModel": [
+    "Qwen3.6 35B · General · 23 GB",
+    "Qwen3.6 35B · Generale · 23 GB",
+    "Qwen3.6 35B · Général · 23 Go",
+    "Qwen3.6 35B · Allgemein · 23 GB",
+    "Qwen3.6 35B · General · 23 GB"
+  ],
+  "codingModel": [
+    "Qwen3-Coder 30B · Programming · 19 GB",
+    "Qwen3-Coder 30B · Programmazione · 19 GB",
+    "Qwen3-Coder 30B · Programmation · 19 Go",
+    "Qwen3-Coder 30B · Programmierung · 19 GB",
+    "Qwen3-Coder 30B · Programación · 19 GB"
   ]
 }

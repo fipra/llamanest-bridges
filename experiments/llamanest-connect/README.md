@@ -56,3 +56,6 @@ LlamaNest licences apply.
 
 
 Beta 9: Qwen context can be selected on the LlamaNest website (Models → Generation settings), up to 262,144 tokens. The connector persists the choice locally and reloads the engine only when idle. The default remains 32,000. Larger contexts consume more memory; the selected output ceiling also shares space with input, history and reasoning. The loopback context API requires the current session key and rejects untrusted origins, unsupported values and changes while generations are active or queued.
+
+
+Beta 10 adds a model selector: Qwen3.6-35B General (about 23 GB) or Qwen3-Coder-30B Programming (about 19.4 GB). Downloads go to separate folders; the selected model and both folder paths persist. Coder uses the upstream Colibri int4-gs64 conversion of Qwen3-Coder-30B-A3B-Instruct, under Apache-2.0, with a full-revision pinned manifest and every file checked against its SHA-256 and exact size. Coder supports text and code, without vision or thinking mode. Its context preference is separate because all-attention context uses more RAM. Stop the current model before switching profiles.

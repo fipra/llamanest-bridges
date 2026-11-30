@@ -18,6 +18,13 @@ PORT = 48180
 child = None
 WINDOWS = sys.platform == 'win32'
 job = None
+MODEL_MANIFESTS = {"qwen36": "colibri-qwen-model.json", "qwen-coder": "colibri-coder-model.json"}
+
+
+def model_manifest(key):
+    if key not in MODEL_MANIFESTS:
+        raise ValueError("Unsupported Connect model")
+    return json.loads((ROOT / MODEL_MANIFESTS[key]).read_text(encoding="utf-8"))
 
 
 def contain_windows_processes():
@@ -136,7 +143,7 @@ def prepare(dest, manifest, download):
     emit('verified', progress=1)
 
 
-def serve(model):
+def serve(model, model_id="Qwen3.6-35B-A3B"):
     global child
     token = secrets.token_hex(32)
     env = dict(os.environ, COLI_API_KEY=token, COLI_ENGINE=str(ROOT / ('colibri/qwen36.exe' if WINDOWS else 'colibri/qwen36')),
@@ -148,7 +155,8 @@ def serve(model):
     logfile = logdir / ('bridge-' + secrets.token_hex(8) + '.log')
     settings = Path(os.environ['LOCALAPPDATA']) / 'LlamaNest Connect' if WINDOWS else Path.home() / 'Library/Application Support/LlamaNest Connect'
     settings.mkdir(parents=True, exist_ok=True)
-    env['LLAMANEST_CONTEXT_FILE'] = str(settings / 'context-tokens')
+    context_file = 'context-tokens-coder' if model_id == 'Qwen3-Coder-30B-A3B-Instruct' else 'context-tokens'
+    env['LLAMANEST_CONTEXT_FILE'] = str(settings / context_file)
     port_setting = settings / 'ui-port'
     try:
         preferred_port = int(port_setting.read_text(encoding='ascii'))
@@ -162,7 +170,7 @@ def serve(model):
         os.chmod(logfile, 0o600)
         child = subprocess.Popen([sys.executable, str(ROOT / 'bridge_bootstrap.py'), str(port_file), str(ROOT / 'colibri/coli'), 'serve',
                                   '--model', str(model), '--host', '127.0.0.1', '--port', str(PORT),
-                                  '--model-id', 'Qwen3.6-35B-A3B', '--cors-origin', 'https://llamanest.vercel.app'],
+                                  '--model-id', model_id, '--cors-origin', 'https://llamanest.vercel.app'],
                                  env=env, stdout=log, stderr=log, **child_options())
         # Ignore ambient HTTP proxies for the authenticated localhost probe.
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -190,16 +198,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=['download', 'start'])
     parser.add_argument('folder', type=Path)
+    parser.add_argument('--model', choices=tuple(MODEL_MANIFESTS), default='qwen36')
     args = parser.parse_args()
     contain_windows_processes()
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
-    manifest = json.loads((ROOT / 'colibri-qwen-model.json').read_text())
+    manifest = model_manifest(args.model)
     prepare(args.folder, manifest, args.action == 'download')
     if args.action == 'download':
         emit('downloaded')
     else:
-        serve(args.folder)
+        serve(args.folder, manifest["model_id"])
 
 
 if __name__ == '__main__':
