@@ -139,7 +139,9 @@ let engineTranslations: [String: [String]] = [
         "Le moteur est encore ouvert. Actualisez pour vérifier.",
         "Die Engine läuft noch. Zum Prüfen aktualisieren.",
         "El motor sigue abierto. Actualiza para comprobarlo."
-    ]
+    ],
+    "autoStart": ["Start automatically when Connect opens", "Avvia automaticamente all’apertura di Connect", "Démarrer automatiquement à l’ouverture de Connect", "Beim Öffnen von Connect automatisch starten", "Iniciar automáticamente al abrir Connect"],
+    "invalidSession": ["The local session address is invalid. Restart Connect.", "L’indirizzo della sessione locale non è valido. Riavvia Connect.", "L’adresse de session locale est invalide. Redémarrez Connect.", "Die lokale Sitzungsadresse ist ungültig. Starten Sie Connect neu.", "La dirección de la sesión local no es válida. Reinicia Connect."]
 ]
 func tr(_ key: String) -> String {
     let language = Locale.preferredLanguages.first?.prefix(2) ?? "en"
@@ -159,6 +161,16 @@ struct EngineRow: Decodable, Identifiable {
 struct EngineReply: Decodable { let engines: [EngineRow]?; let error: String? }
 
 final class Connect: ObservableObject {
+    @Published var autoStart = UserDefaults.standard.object(forKey: "autoStart") == nil ? true : UserDefaults.standard.bool(forKey: "autoStart") {
+        didSet { UserDefaults.standard.set(autoStart, forKey: "autoStart") }
+    }
+    private var launchHandled = false
+    func startOnLaunch() {
+        guard !launchHandled else { return }
+        launchHandled = true
+        if autoStart && !folder.isEmpty { inspectEngines(start: true) }
+    }
+
     @Published var engines: [EngineRow] = []
     @Published var enginesOpen = false
     @Published var enginesChecking = false
@@ -295,8 +307,12 @@ final class Connect: ObservableObject {
                         self.state = event["state"] as? String ?? "error"
                         self.detail = event["detail"] as? String ?? ""
                         if let value = event["progress"] as? Double { self.progress = value }
-                        if self.state == "ready", let raw = event["url"] as? String, let url = URL(string: raw), url.host == "127.0.0.1", url.scheme == "http", url.path == "/colibri-web/", url.user == nil, url.password == nil, url.port == event["port"] as? Int {
-                            self.webURL = url; NSWorkspace.shared.open(url)
+                        if self.state == "ready" {
+                            if let url = localSessionURL(from: event) {
+                                self.webURL = url; NSWorkspace.shared.open(url)
+                            } else {
+                                self.webURL = nil; self.state = "error"; self.detail = tr("invalidSession")
+                            }
                         }
                     }
                 }
@@ -352,8 +368,9 @@ final class Delegate: NSObject, NSApplicationDelegate {
                 HStack {
                     Button(tr("start")) { connect.inspectEngines(start: true) }.keyboardShortcut(.defaultAction).disabled(connect.busy || connect.enginesChecking || connect.folder.isEmpty)
                     if connect.busy { Button(tr("stop")) { connect.stop() } }
-                    if let url = connect.webURL { Button(tr("open")) { NSWorkspace.shared.open(url) } }
+                    Button(tr("open")) { if let url = connect.webURL { NSWorkspace.shared.open(url) } }.disabled(connect.webURL == nil)
                 }
+                Toggle(tr("autoStart"), isOn: $connect.autoStart)
                 Button(tr("engines")) { connect.inspectEngines() }.disabled(connect.enginesChecking)
                 if let code = connect.sessionCode {
                     VStack(alignment: .leading, spacing: 8) {
@@ -367,7 +384,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
                     }.padding().background(Color.primary.opacity(0.04)).cornerRadius(12)
                 }
                 Text(tr("note")).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
-            }.padding(26).frame(width: 630).onAppear { delegate.connect = connect; NSApp.activate(ignoringOtherApps: true) }
+            }.padding(26).frame(width: 630).onAppear { delegate.connect = connect; NSApp.activate(ignoringOtherApps: true); connect.startOnLaunch() }
             .sheet(isPresented: $connect.enginesOpen) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(tr("engines")).font(.title2.bold())

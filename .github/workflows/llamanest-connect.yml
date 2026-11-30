@@ -85,6 +85,8 @@ jobs:
           model_bridge=$(find bridge -name colibri-qwen-model.json -print -quit)
           python3 experiments/llamanest-connect/package.py "$(dirname "$model_bridge")"
           python3 -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
+          xcrun swiftc experiments/llamanest-connect/LocalSession.swift experiments/llamanest-connect/test_session.swift -o /tmp/connect-session-test
+          /tmp/connect-session-test
           codesign --verify --strict 'release/LlamaNest Connect Beta.app'
           ditto -c -k --sequesterRsrc --keepParent 'release/LlamaNest Connect Beta.app' release/LlamaNest-Connect-Mac-arm64-Beta.zip
       - uses: actions/upload-artifact@v4
@@ -106,4 +108,4 @@ jobs:
         run: |
           cd release
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create connect-beta-v6 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect Beta 6 — Local chat, online or offline' --notes 'Connect now opens the bundled chat on 127.0.0.1, on the same authenticated loopback server as the model. Page reload and local chat do not depend on the hosted website or an Internet connection after model download. The preferred local port is remembered. Existing website chats remain on their browser origin; the local interface explains JSON transfer. Local engines controls remain available. Downloads, OCR language downloads, online speech and other network features still need Internet. Native packaging and HTTP/auth/path validation run on Mac and Windows; real-model Windows testing remains with the user. Mac requires Python 3.10+; Windows includes Python. No model weights included. Unsigned/not notarized beta.'
+          gh release create connect-beta-v7 *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'LlamaNest Connect Beta 7 — Automatic local chat startup' --notes 'Fixes the Mac local-chat URL validation that left the reopen button unavailable despite a ready model. Chat opens automatically when the local service is ready, and the reopen button stays available. Connect now starts the saved model on launch by default on Mac and Windows; this preference can be disabled. Existing-engine review remains in place and no other engines are stopped automatically. Includes a native Swift regression test for the real worker event, local HTTP/auth checks and Windows UI checks. Local chat and page reload work without Internet after model download. Existing website chats remain separate and can be transferred via JSON. Mac requires Python 3.10+; Windows includes Python. No model weights. Unsigned/not notarized beta.'

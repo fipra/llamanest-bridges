@@ -39,14 +39,19 @@ $script:runner = $null
 $script:webUrl = $null
 $script:state = 'idle'
 $script:folder = ''
+$script:autoStart = $true
 $settingsDir = Join-Path $env:LOCALAPPDATA 'LlamaNest Connect'
 $settingsFile = Join-Path $settingsDir 'settings.json'
 if (Test-Path -LiteralPath $settingsFile) {
-    try { $script:folder = (Get-Content -LiteralPath $settingsFile -Raw -Encoding UTF8 | ConvertFrom-Json).folder } catch {}
+    try {
+        $saved = Get-Content -LiteralPath $settingsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $script:folder = $saved.folder
+        if ($null -ne $saved.autoStart) { $script:autoStart = [bool]$saved.autoStart }
+    } catch {}
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'LlamaNest Connect - Beta'
-$form.ClientSize = New-Object Drawing.Size(700, 585)
+$form.ClientSize = New-Object Drawing.Size(700, 625)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -83,7 +88,18 @@ $copyCode = Button (T 'copyCode') 535 389 139
 $copyCode.Enabled = $false
 $copyCode.Add_Click({ if ($codeBox.Text -match '^[a-f0-9]{64}(?::[1-9][0-9]{0,4})?$') { [Windows.Forms.Clipboard]::SetText($codeBox.Text) } })
 $enginesButton = Button (T 'engines') 24 440 650
-$note = Label (T 'note') 24 490 650 80
+$autoStart = New-Object Windows.Forms.CheckBox
+$autoStart.Text = T 'autoStart'; $autoStart.Checked=$script:autoStart
+$autoStart.SetBounds(24,487,650,30); $form.Controls.Add($autoStart)
+function SavePreferences {
+    [IO.Directory]::CreateDirectory($settingsDir) | Out-Null
+    @{folder=$script:folder;autoStart=$script:autoStart} | ConvertTo-Json | Set-Content -LiteralPath $settingsFile -Encoding UTF8
+}
+$autoStart.Add_CheckedChanged({
+    $script:autoStart=$autoStart.Checked
+    try { SavePreferences } catch { $statusLabel.Text=T 'error'; $detailLabel.Text=$_.Exception.Message }
+})
+$note = Label (T 'note') 24 530 650 80
 $note.Font = New-Object Drawing.Font('Segoe UI', 9)
 function SetBusy($busy) {
     $choose.Enabled = -not $busy; $download.Enabled = -not $busy
@@ -184,8 +200,7 @@ function SelectModel($doDownload) {
         }
         $script:folder = $dest; $pathLabel.Text = $dest
         try {
-            [IO.Directory]::CreateDirectory($settingsDir) | Out-Null
-            @{folder=$dest} | ConvertTo-Json | Set-Content -LiteralPath $settingsFile -Encoding UTF8
+            SavePreferences
             SetBusy $false
             if ($doDownload) { StartWorker 'download' }
         } catch { $statusLabel.Text = T 'error'; $detailLabel.Text = $_.Exception.Message }
@@ -210,10 +225,11 @@ $timer.Add_Tick({
             $statusLabel.Text = T $event.state
             $detailLabel.Text = $event.detail
             if ($null -ne $event.progress) { $progress.Value = [Math]::Max(0,[Math]::Min(1000,[int]($event.progress * 1000))) }
-            if ($event.state -eq 'ready' -and $event.url -match '^http://127\.0\.0\.1:(?<uiport>[1-9][0-9]{0,4})/colibri-web/#colibri-key=(?<key>[a-f0-9]{64})&colibri-port=(?<port>[1-9][0-9]{0,4})$') {
+            if ($event.state -eq 'ready') {
+                if ($event.url -notmatch '^http://127\.0\.0\.1:(?<uiport>[1-9][0-9]{0,4})/colibri-web/#colibri-key=(?<key>[a-f0-9]{64})&colibri-port=(?<port>[1-9][0-9]{0,4})$') { throw (T 'invalidSession') }
                 $sessionKey = $Matches['key']; $sessionPort = $Matches['port']
-                if ($Matches['uiport'] -ne $sessionPort -or [int]$event.port -ne [int]$sessionPort) { continue }
-                if ($sessionPort -and [int]$sessionPort -gt 65535) { continue }
+                if ($Matches['uiport'] -ne $sessionPort -or [int]$event.port -ne [int]$sessionPort) { throw (T 'invalidSession') }
+                if ([int]$sessionPort -gt 65535) { throw (T 'invalidSession') }
                 $script:webUrl = $event.url; $open.Enabled = $true
                 $codeBox.Text = $sessionKey + $(if ($sessionPort) { ':' + $sessionPort } else { '' }); $copyCode.Enabled = $true
                 Start-Process $script:webUrl
@@ -234,6 +250,11 @@ if ($SmokeTest) {
     Write-Output 'Connect Windows UI and engine inventory smoke test passed'
     $form.Dispose(); exit 0
 }
+$form.Add_Shown({
+    if ($script:autoStart -and -not [string]::IsNullOrWhiteSpace($script:folder)) {
+        if (ShowEngines $true) { StartWorker 'start' }
+    }
+})
 $timer.Start()
 [void]$form.ShowDialog()
 $form.Dispose()

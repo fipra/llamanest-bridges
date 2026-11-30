@@ -50,10 +50,10 @@ shutil.copy2(ROOT / 'README.md', resources / 'README.md')
 with (app / 'Contents/Info.plist').open('wb') as stream:
     plistlib.dump(dict(CFBundleName='LlamaNest Connect Beta', CFBundleDisplayName='LlamaNest Connect Beta',
                       CFBundleExecutable='LlamaNest Connect', CFBundleIdentifier='app.llamanest.connect.beta',
-                      CFBundleVersion='6', CFBundleShortVersionString='0.3.0', CFBundlePackageType='APPL',
+                      CFBundleVersion='7', CFBundleShortVersionString='0.3.1', CFBundlePackageType='APPL',
                       NSHighResolutionCapable=True, LSMinimumSystemVersion='13.0'), stream)
 subprocess.run(['xcrun', 'swiftc', '-target', 'arm64-apple-macosx13.0', '-module-cache-path', '/private/tmp/llamanest-swift-cache',
-                '-parse-as-library', '-framework', 'SwiftUI', '-framework', 'AppKit', str(ROOT / 'Connect.swift'),
+                '-parse-as-library', '-framework', 'SwiftUI', '-framework', 'AppKit', str(ROOT / 'Connect.swift'), str(ROOT / 'LocalSession.swift'),
                 '-o', str(macos / 'LlamaNest Connect')], check=True)
 # Ad-hoc signing is only for this local prototype; it is not notarization.
 subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', str(app)], check=True)

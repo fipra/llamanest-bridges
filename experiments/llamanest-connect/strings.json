@@ -264,5 +264,19 @@
     "Le moteur est encore ouvert. Actualisez pour vérifier.",
     "Die Engine läuft noch. Zum Prüfen aktualisieren.",
     "El motor sigue abierto. Actualiza para comprobarlo."
+  ],
+  "autoStart": [
+    "Start automatically when Connect opens",
+    "Avvia automaticamente all’apertura di Connect",
+    "Démarrer automatiquement à l’ouverture de Connect",
+    "Beim Öffnen von Connect automatisch starten",
+    "Iniciar automáticamente al abrir Connect"
+  ],
+  "invalidSession": [
+    "The local session address is invalid. Restart Connect.",
+    "L’indirizzo della sessione locale non è valido. Riavvia Connect.",
+    "L’adresse de session locale est invalide. Redémarrez Connect.",
+    "Die lokale Sitzungsadresse ist ungültig. Starten Sie Connect neu.",
+    "La dirección de la sesión local no es válida. Reinicia Connect."
   ]
 }

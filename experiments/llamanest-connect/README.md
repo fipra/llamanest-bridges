@@ -106,3 +106,14 @@ in both packages. It never needs access to the website source repository.
 Colibri stop requests also stop the selected engine’s own verified broker when
 present, preventing its watchdog from immediately reloading the model. Other
 parent applications and the current session remain protected.
+
+## Automatic startup (Beta 7)
+
+When a model folder has been saved, opening Connect starts the usual engine
+review and then the local model automatically. Disable the startup checkbox to
+keep manual control; the preference persists on both platforms. The browser opens
+once the authenticated local service is ready. The Open local chat button remains
+available for reopening it. The Mac URL validator uses URLComponents because
+Foundation URL.path removes a directory’s trailing slash; its native regression
+test runs against the exact JSON event emitted by the worker. Invalid session
+events show an error instead of leaving a ready status without a usable link.
