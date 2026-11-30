@@ -30,6 +30,28 @@ jobs:
           $env:CONNECT_GUARD_PROBE = (Resolve-Path guard-probe.exe).Path
           python -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Native isolation checks failed' }
+      - uses: actions/checkout@v4
+        with:
+          repository: JustVugg/colibri
+          ref: e479104ae01bdc40ce81e675299b1d230891b321
+          path: colibri-upstream-source
+      - name: Package protected Connect Windows candidate
+        shell: powershell
+        run: |
+          Invoke-WebRequest https://github.com/JustVugg/colibri/releases/download/v2.2.0/colibri-v2.2.0-windows-x86_64.zip -OutFile engine.zip
+          Invoke-WebRequest https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip -OutFile python.zip
+          python experiments/llamanest-connect/package_windows.py engine.zip python.zip release/LlamaNest-Connect-Windows-x64-Protected-Candidate.zip --guard engine-guard.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Connect packaging failed' }
+          Expand-Archive release/LlamaNest-Connect-Windows-x64-Protected-Candidate.zip -DestinationPath verify
+          $base = 'verify/LlamaNest-Connect-Windows-Beta'
+          & "$base/python/python.exe" "$base/bridge_bootstrap.py" "$env:TEMP/connect-protected-smoke-port" "$base/colibri/coli" serve --help
+          if ($LASTEXITCODE -ne 0) { throw 'Protected gateway imports failed' }
+          & "$base/Connect.ps1" -SmokeTest
+          if ($LASTEXITCODE -ne 0) { throw 'Connect native UI smoke failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: protected-connect-windows-candidate
+          path: release/*Protected-Candidate.zip
   mac:
     runs-on: macos-latest
     timeout-minutes: 10
@@ -44,3 +66,17 @@ jobs:
           export CONNECT_NATIVE_GUARD="$PWD/engine-guard"
           export CONNECT_GUARD_PROBE="$PWD/guard-probe"
           python3 -m unittest discover -s experiments/llamanest-connect -p 'test_*.py' -v
+      - name: Package protected Connect Mac candidate
+        run: |
+          curl -fL https://github.com/fipra/llamanest-bridges/releases/download/colibri-web-bridge-mac-v7/LlamaNest-Web-Colibri-Bridge-Mac-arm64.zip -o bridge.zip
+          echo '94fcc4daccb4d4041d5db34572c6e3921a0a75b5eeb27fc79bd3cd7d7de74ac6  bridge.zip' | shasum -a 256 -c -
+          ditto -x -k bridge.zip bridge
+          model_bridge=$(find bridge -name colibri-qwen-model.json -print -quit)
+          base=$(dirname "$model_bridge")
+          python3 experiments/llamanest-connect/package.py "$base" --output 'release/LlamaNest Connect Protected Candidate.app'
+          codesign --verify --strict 'release/LlamaNest Connect Protected Candidate.app'
+          ditto -c -k --sequesterRsrc --keepParent 'release/LlamaNest Connect Protected Candidate.app' release/LlamaNest-Connect-Mac-arm64-Protected-Candidate.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: protected-connect-mac-candidate
+          path: release/*.zip

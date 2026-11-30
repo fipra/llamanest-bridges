@@ -102,7 +102,7 @@ static bool network_denied() {
                 // A host without a routed IPv6 interface cannot provide an
                 // external IPv6 UDP receiver. IPv6 loopback is still exercised.
 #ifdef _WIN32
-                if (!(family == AF_INET6 && udp && !loopback))
+                if (!(family == AF_INET6 && !loopback && (udp || std::getenv("GUARD_NO_ROUTED_IPV6"))))
 #endif
                 if (!denied(family, udp, loopback)) {
                     std::cerr << "Network operation was not denied by the OS: " << family << " " << udp << " " << loopback << '\n';

@@ -1,6 +1,7 @@
 """Native probes run against a synthetic engine, never real user documents."""
 import os
 import contextlib
+import errno
 from pathlib import Path
 import shutil
 import subprocess
@@ -47,6 +48,14 @@ class NativeGuard(unittest.TestCase):
             env = dict(os.environ, SNAP=str(model_dir), COLI_API_KEY='synthetic-key-must-not-reach-engine',
                        **{'GUARD_' + name:str(listener.getsockname()[1]) for name, listener in listeners.items()})
             if sys.platform == 'win32':
+                with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as route6:
+                    try:
+                        route6.connect(('2001:db8::1', 53))
+                    except OSError as error:
+                        if error.errno not in (errno.ENETUNREACH, errno.EADDRNOTAVAIL, 10051, 10049):
+                            raise
+                        env['GUARD_NO_ROUTED_IPV6'] = '1'
+                        print('Host has no routed IPv6: verifying IPv6 against live loopback receivers only', flush=True)
                 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
                     # UDP connect selects a route without transmitting a packet.
                     route.connect(('203.0.113.1', 53))
