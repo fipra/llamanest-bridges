@@ -133,6 +133,10 @@ class PortBinding(unittest.TestCase):
             root = Path(temp)
             (root / 'colibri').mkdir()
             (root / 'bridge_bootstrap.py').write_bytes((ROOT / 'bridge_bootstrap.py').read_bytes())
+            (root / 'context_control.py').write_bytes((ROOT / 'context_control.py').read_bytes())
+            # This port-only fixture has no inference engine; the dedicated context
+            # tests exercise the packaged API and watchdog over real HTTP.
+            (root / 'colibri/openai_server.py').write_text("class Engine:\n def __init__(self, env=None): pass\nclass APIHandler:\n def do_GET(self): pass\n def do_POST(self): pass\n")
             (root / 'colibri/coli').write_text('''
 import argparse, json, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

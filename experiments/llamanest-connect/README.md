@@ -53,3 +53,6 @@ foreign URLs. Python tests cover model integrity, real port conflicts, process
 ownership and instance cleanup. Full Windows model inference remains a hardware
 test. Packages are unsigned/ad-hoc signed, not notarized. Existing model and
 LlamaNest licences apply.
+
+
+Beta 9: Qwen context can be selected on the LlamaNest website (Models → Generation settings), up to 262,144 tokens. The connector persists the choice locally and reloads the engine only when idle. The default remains 32,000. Larger contexts consume more memory; the selected output ceiling also shares space with input, history and reasoning. The loopback context API requires the current session key and rejects untrusted origins, unsupported values and changes while generations are active or queued.

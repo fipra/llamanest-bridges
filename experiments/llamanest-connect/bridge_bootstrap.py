@@ -41,5 +41,10 @@ if __name__ == '__main__':
     tempfile.tempdir = str(port_file.parent)
     sys.argv.pop(0)
     sys.path.insert(0, str(Path(sys.argv[0]).resolve().parent))
+    context_file = os.environ.get('LLAMANEST_CONTEXT_FILE')
+    if context_file:
+        import openai_server
+        from context_control import install
+        install(openai_server, context_file)
     install_binding(port_file)
     runpy.run_path(sys.argv[0], run_name='__main__')

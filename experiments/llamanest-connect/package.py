@@ -44,12 +44,13 @@ for source in bridge.iterdir():
 shutil.copy2(ROOT / 'worker.py', resources / 'worker.py')
 shutil.copy2(ROOT / 'engine_control.py', resources / 'engine_control.py')
 shutil.copy2(ROOT / 'bridge_bootstrap.py', resources / 'bridge_bootstrap.py')
+shutil.copy2(ROOT / 'context_control.py', resources / 'context_control.py')
 shutil.copy2(repo / 'scripts/colibri-qwen-model.json', resources / 'colibri-qwen-model.json')
 shutil.copy2(ROOT / 'README.md', resources / 'README.md')
 with (app / 'Contents/Info.plist').open('wb') as stream:
     plistlib.dump(dict(CFBundleName='LlamaNest Connect Beta', CFBundleDisplayName='LlamaNest Connect Beta',
                       CFBundleExecutable='LlamaNest Connect', CFBundleIdentifier='app.llamanest.connect.beta',
-                      CFBundleVersion='8', CFBundleShortVersionString='0.4.0', CFBundlePackageType='APPL',
+                      CFBundleVersion='9', CFBundleShortVersionString='0.4.0', CFBundlePackageType='APPL',
                       NSHighResolutionCapable=True, LSMinimumSystemVersion='13.0'), stream)
 subprocess.run(['xcrun', 'swiftc', '-target', 'arm64-apple-macosx13.0', '-module-cache-path', '/private/tmp/llamanest-swift-cache',
                 '-parse-as-library', '-framework', 'SwiftUI', '-framework', 'AppKit', str(ROOT / 'Connect.swift'), str(ROOT / 'LocalSession.swift'),

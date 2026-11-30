@@ -148,6 +148,7 @@ def serve(model):
     logfile = logdir / ('bridge-' + secrets.token_hex(8) + '.log')
     settings = Path(os.environ['LOCALAPPDATA']) / 'LlamaNest Connect' if WINDOWS else Path.home() / 'Library/Application Support/LlamaNest Connect'
     settings.mkdir(parents=True, exist_ok=True)
+    env['LLAMANEST_CONTEXT_FILE'] = str(settings / 'context-tokens')
     port_setting = settings / 'ui-port'
     try:
         preferred_port = int(port_setting.read_text(encoding='ascii'))
