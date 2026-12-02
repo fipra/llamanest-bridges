@@ -26,16 +26,19 @@ jobs:
           cd verify/LlamaNest-Web-Colibri-Bridge
           sh -n 'Avvia Colibri Web.command'
           python3 colibri/coli --help
-          export DYLD_LIBRARY_PATH="$PWD/lib"
           for engine in qwen36 inkling deepseek_v4; do
             test -x "colibri/$engine"
             codesign --verify --strict "colibri/$engine"
+            result=0
+            "./colibri/$engine" > "$RUNNER_TEMP/$engine.log" 2>&1 || result=$?
+            cat "$RUNNER_TEMP/$engine.log"
+            if [ "$result" -gt 1 ] || grep -iE 'dyld\[|Library not loaded' "$RUNNER_TEMP/$engine.log"; then exit 1; fi
           done
       - name: Publish bridge
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=colibri-web-bridge-mac-v8
+          tag=colibri-web-bridge-mac-v9
           if gh release view "$tag" >/dev/null 2>&1; then
             echo 'Release already exists; leaving it unchanged.'
           else

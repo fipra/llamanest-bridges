@@ -34,6 +34,15 @@ with tempfile.TemporaryDirectory(prefix='llamanest-bridge-') as tmp:
             with archive.extractfile(matches[0]) as src, binary.open('wb') as dst:
                 shutil.copyfileobj(src, dst)
             binary.chmod(0o755)
+            if sys.platform != 'darwin':
+                raise SystemExit('Build this bridge on macOS to verify and relocate its native engines.')
+            dependencies = subprocess.check_output(['/usr/bin/otool', '-L', binary], text=True)
+            for line in dependencies.splitlines()[1:]:
+                dependency = line.strip().split(' (', 1)[0]
+                relocated = '@loader_path/../lib/libomp.dylib'
+                if dependency.endswith('/libomp.dylib') and dependency != relocated:
+                    subprocess.run(['/usr/bin/install_name_tool', '-change', dependency, relocated, binary], check=True)
+                    subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', binary], check=True)
             extra_pins[name] = hashlib.sha256(binary.read_bytes()).hexdigest()
     shutil.copy2(source / 'lib/libomp.dylib', stage / 'lib/libomp.dylib')
     for name in ('colibri-download-model.py', 'colibri-qwen-model.json'):
@@ -56,7 +65,6 @@ with tempfile.TemporaryDirectory(prefix='llamanest-bridge-') as tmp:
     esac
 fi
 if [ -n "${LLAMANEST_COLIBRI_MODEL:-}" ]; then''')
-    launcher = launcher.replace('export COLI_METAL=1', 'export COLI_METAL=1\nexport DYLD_LIBRARY_PATH="$DIR/lib"')
     launcher = launcher.replace('export COLI_API_KEY="$TOKEN"', 'printf %s "$TOKEN" | /usr/bin/pbcopy\nexport Q36_MAXT="${Q36_MAXT:-32000}"\nexport COLI_API_KEY="$TOKEN"')
     launcher = launcher.replace('exec "$DIR/colibri/coli" serve', '/usr/bin/open "https://llamanest.vercel.app/colibri-web/#colibri-key=$TOKEN"\nexec "$DIR/colibri/coli" serve')
     launcher = launcher.replace('incolla la chiave.', 'incolla la chiave già copiata negli appunti (⌘V).')
