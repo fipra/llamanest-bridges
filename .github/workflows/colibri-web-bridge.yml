@@ -1,0 +1,43 @@
+name: Colibri Web bridge Mac release
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/colibri-web-bridge.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the pinned bridge and Colibri engines
+        run: |
+          curl -fL --retry 3 -o base.zip https://github.com/fipra/llamanest-bridges/releases/download/colibri-web-bridge-mac-v7/LlamaNest-Web-Colibri-Bridge-Mac-arm64.zip
+          echo '94fcc4daccb4d4041d5db34572c6e3921a0a75b5eeb27fc79bd3cd7d7de74ac6  base.zip' | shasum -a 256 -c
+          unzip -q base.zip -d base
+          curl -fL --retry 3 -o upstream.tar.gz https://github.com/JustVugg/colibri/releases/download/v2.2.0/colibri-v2.2.0-macos-arm64.tar.gz
+      - name: Package and verify
+        run: |
+          python3 scripts/package-colibri-web-bridge.py base/LlamaNest-Web-Colibri-Bridge upstream.tar.gz
+          unzip -tq release/LlamaNest-Web-Colibri-Bridge-Mac-arm64.zip
+          unzip -q release/LlamaNest-Web-Colibri-Bridge-Mac-arm64.zip -d verify
+          cd verify/LlamaNest-Web-Colibri-Bridge
+          sh -n 'Avvia Colibri Web.command'
+          python3 colibri/coli --help
+          export DYLD_LIBRARY_PATH="$PWD/lib"
+          for engine in qwen36 inkling deepseek_v4; do
+            test -x "colibri/$engine"
+            codesign --verify --strict "colibri/$engine"
+          done
+      - name: Publish bridge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=colibri-web-bridge-mac-v8
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo 'Release already exists; leaving it unchanged.'
+          else
+            gh release create "$tag" release/LlamaNest-Web-Colibri-Bridge-Mac-arm64.zip --target "$GITHUB_SHA" --title 'LlamaNest Web: ponte Colibri per Mac Apple Silicon' --notes 'Qwen 3.6 rimane il download predefinito. Supporta anche cartelle Inkling-2 Mini e DeepSeek V4 Flash (CPU su Mac). Richiede Python 3. Pesi esclusi; inferenza con modelli reali da verificare.' --prerelease
+          fi

@@ -37,8 +37,8 @@ def build(source, output):
                 if name.is_absolute() or '..' in name.parts or ':' in item.filename or (item.external_attr >> 16) & 0o170000 == 0o120000:
                     raise ValueError('Unsafe archive path')
             archive.extractall(engine)
-        if any(not (engine / name).is_file() for name in ('coli', 'qwen36.exe')):
-            raise ValueError('Official archive lacks Qwen engine or launcher')
+        if any(not (engine / name).is_file() for name in ('coli', 'qwen36.exe', 'inkling.exe', 'deepseek_v4.exe')):
+            raise ValueError('Official archive lacks an engine or the launcher')
         patch_usage(engine / 'openai_server.py')
         for name in ('colibri-web-windows.py', 'colibri-download-model.py', 'colibri-qwen-model.json'):
             shutil.copy2(ROOT / 'scripts' / name, stage / name)
@@ -50,7 +50,7 @@ def build(source, output):
             if not (upstream / name).is_file():
                 raise ValueError(f'Missing pinned Colibri attribution: {name}')
             shutil.copy2(upstream / name, stage / ('COLIBRI-' + name))
-        (stage / 'LEGGIMI.txt').write_text('LlamaNest Web Colibri per Windows x64 (sperimentale)\n\nRichiede Python 3 con tkinter. Apri Scarica modello Qwen.cmd per scaricare Qwen, o usa un modello Qwen Colibri compatibile. Apri Avvia Colibri Web.cmd, scegli la cartella del modello Qwen e incolla la chiave nel sito. Tieni aperta la finestra. Il modello non e incluso. La velocita e compatibilita dipendono dal PC; il funzionamento con un modello reale su Windows deve essere verificato.\n', encoding='utf-8')
+        (stage / 'LEGGIMI.txt').write_text('LlamaNest Web Colibri per Windows x64 (sperimentale)\n\nRichiede Python 3 con tkinter. Apri Scarica modello Qwen.cmd per scaricare Qwen, oppure riusa una cartella Colibri Qwen, Inkling-2 Mini o DeepSeek V4 Flash compatibile. Apri Avvia Colibri Web.cmd, scegli la cartella del modello e incolla la chiave nel sito. Tieni aperta la finestra. Il modello non e incluso. La velocita e compatibilita dipendono dal PC; il funzionamento con un modello reale su Windows deve essere verificato.\n', encoding='utf-8')
         output.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as out:
             for path in sorted(stage.rglob('*')):

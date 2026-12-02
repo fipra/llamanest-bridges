@@ -10,6 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 ENGINE_DIR = ROOT / 'colibri'
 ORIGIN = 'https://llamanest.vercel.app'
+SUPPORTED_ENGINES = {'qwen36', 'inkling', 'deepseek_v4'}
 
 
 def choose_model():
@@ -18,7 +19,7 @@ def choose_model():
     root = tk.Tk()
     root.withdraw()
     try:
-        return filedialog.askdirectory(title='Scegli la cartella del modello Colibri Qwen', mustexist=True)
+        return filedialog.askdirectory(title='Scegli la cartella del modello Colibri', mustexist=True)
     finally:
         root.destroy()
 
@@ -29,20 +30,21 @@ def validate_model(path):
         raise ValueError('The folder must contain config.json and tokenizer.json / La cartella deve contenere config.json e tokenizer.json')
     sys.path.insert(0, str(ENGINE_DIR))
     from family_registry import resolve_model
-    if resolve_model(str(path)).descriptor.id != 'qwen36':
-        raise ValueError('This bridge supports Qwen only / Il ponte supporta solo Qwen')
-    return path
+    family = resolve_model(str(path)).descriptor.id
+    if family not in SUPPORTED_ENGINES:
+        raise ValueError(f'Unsupported Colibri model / Modello Colibri non supportato: {family}')
+    return path, family
 
 
 def main():
     selected = choose_model()
     if not selected:
         return 0
-    model = validate_model(selected)
+    model, family = validate_model(selected)
     launcher = ENGINE_DIR / 'coli'
-    binary = ENGINE_DIR / 'qwen36.exe'
+    binary = ENGINE_DIR / f'{family}.exe'
     if not launcher.is_file() or not binary.is_file():
-        raise ValueError('Colibri engine missing / Motore Colibri mancante')
+        raise ValueError(f'Colibri engine missing / Motore Colibri mancante: {family}')
     with socket.socket() as probe:
         try:
             probe.bind(('127.0.0.1', 48180))

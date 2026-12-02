@@ -48,15 +48,20 @@ class BridgeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pack.patch_usage(path)
 
-    def test_rejects_non_qwen_model(self):
+    def test_selects_supported_model_engines(self):
         with tempfile.TemporaryDirectory() as tmp:
             model = Path(tmp)
             (model / 'config.json').touch()
             (model / 'tokenizer.json').touch()
-            registry = types.SimpleNamespace(resolve_model=lambda _: types.SimpleNamespace(descriptor=types.SimpleNamespace(id='inkling')))
-            with patch.dict('sys.modules', {'family_registry': registry}):
-                with self.assertRaisesRegex(ValueError, 'solo Qwen'):
-                    launcher.validate_model(model)
+            for family in ('qwen36', 'inkling', 'deepseek_v4', 'deepseek_v41'):
+                with self.subTest(family=family):
+                    registry = types.SimpleNamespace(resolve_model=lambda _: types.SimpleNamespace(descriptor=types.SimpleNamespace(id=family)))
+                    with patch.dict('sys.modules', {'family_registry': registry}):
+                        if family == 'deepseek_v41':
+                            with self.assertRaisesRegex(ValueError, 'non supportato'):
+                                launcher.validate_model(model)
+                        else:
+                            self.assertEqual(launcher.validate_model(model), (model.resolve(), family))
 
     def test_missing_model_files_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
